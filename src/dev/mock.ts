@@ -2,6 +2,7 @@
 // backend con datos de ejemplo generados con el CLI real (fixtures.json). No se incluye en
 // la app compilada: main.tsx solo lo importa en desarrollo y sin Tauri.
 import { mockIPC } from "@tauri-apps/api/mocks";
+import { emit } from "@tauri-apps/api/event";
 import fixtures from "./fixtures.json";
 
 type Fixtures = typeof fixtures & { details: Record<string, Record<string, unknown> & { _files: Record<string, string | null> }> };
@@ -33,6 +34,16 @@ const agentState: Record<string, Record<string, unknown>> = {
     project_dir: "~/agent-data/workflows", global_dir: "/home/usuario/agent-data/workflows",
   },
 };
+// Estado simulado de la actualización: GitHub tiene 2 cambios nuevos.
+const updateState: Record<string, unknown> = {
+  state: "pending", current: "4251932", latest: "c173128", behind: 2, updating: false,
+  changes: ["Añadir Grok Bot como agente del banco", "Quitar etiquetas y el filtro «Con avisos»"],
+  source_dir: "/home/usuario/Proyectos/Banco de Skills",
+};
+// Tras "actualizar" la vista previa recarga como haría la app al reiniciarse.
+if (sessionStorage.getItem("vista-previa-actualizada")) {
+  Object.assign(updateState, { state: "up_to_date", current: "c173128", changes: [], behind: 0 });
+}
 const activity = [
   { at: minutesAgo(3), agent: "claude", command: "push", skill: "revisar-prs", project: "/home/usuario/Proyectos/web-app", ok: true },
   { at: minutesAgo(40), agent: "claude", command: "pull", skill: "extraer-pdf", project: "/home/usuario/Proyectos/api", ok: true },
@@ -123,6 +134,21 @@ export function installMock() {
         case "open_path":
           console.info("[vista previa] abrir carpeta:", a.path);
           return null;
+        case "update_status":
+          return updateState;
+        case "update_apply": {
+          const steps = ["Descargando cambios de GitHub", "Revisando dependencias", "Compilando el CLI", "Compilando la app (1–3 min)"];
+          steps.forEach((label, i) =>
+            setTimeout(() => emit("update-progress", { step: String(i), label, index: i + 1, total: steps.length + 1 }), i * 1200),
+          );
+          setTimeout(() => {
+            Object.assign(updateState, { state: "up_to_date", current: updateState.latest, changes: [], behind: 0 });
+            emit("update-finished", { ok: true, message: "Actualizado. Reiniciando…" });
+            sessionStorage.setItem("vista-previa-actualizada", "1");
+            setTimeout(() => location.reload(), 1200);
+          }, steps.length * 1200);
+          return null;
+        }
         case "agents_status":
           return Object.values(agentState);
         case "activity_list":
@@ -145,8 +171,11 @@ export function installMock() {
         }
         case "plugin:dialog|open":
           return "/home/usuario/Proyectos/nuevo-proyecto";
-        case "plugin:dialog|ask":
-          return true;
+        case "plugin:dialog|message": {
+          // `ask` devuelve true si la respuesta es el botón de aceptar: la vista previa siempre acepta.
+          const b = (args as { buttons?: unknown }).buttons;
+          return b && typeof b === "object" ? (Object.values(b).flat()[0] as string) : "Yes";
+        }
         default:
           throw { kind: "ERROR", message: `Comando no simulado: ${cmd}` };
       }

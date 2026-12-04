@@ -141,13 +141,14 @@ pub async fn open_path(state: State<'_, AppState>, path: String) -> CmdResult<()
     run(state, move |ctx| {
         let p = PathBuf::from(&path);
         let allowed = p.starts_with(&ctx.bank.root)
+            || p == ctx.paths.state_dir.join("update.log")
             || status::installed(ctx, None, None)?
                 .iter()
                 .any(|v| Path::new(&v.record.path) == p || Path::new(&v.record.path).parent() == Some(p.as_path()));
         if !allowed {
             return Err(CoreError::new(
                 ErrorKind::Usage,
-                "Solo se pueden abrir carpetas del banco o de instalaciones.",
+                "Solo se pueden abrir carpetas del banco, de instalaciones o el registro de actualización.",
             ));
         }
         if !p.exists() {
@@ -334,4 +335,21 @@ pub async fn recent_projects(state: State<'_, AppState>) -> CmdResult<Vec<String
             .collect())
     })
     .await
+}
+
+// ───────────── actualización desde GitHub ─────────────
+
+#[tauri::command]
+pub async fn update_status() -> CmdResult<crate::updater::UpdateStatus> {
+    tauri::async_runtime::spawn_blocking(crate::updater::status)
+        .await
+        .map_err(|e| CoreError::other(format!("tarea interrumpida: {e}")))
+}
+
+#[tauri::command]
+pub async fn update_apply(app: tauri::AppHandle) -> CmdResult<()> {
+    tauri::async_runtime::spawn_blocking(move || crate::updater::apply(app))
+        .await
+        .map_err(|e| CoreError::other(format!("tarea interrumpida: {e}")))?
+        .map_err(CoreError::other)
 }

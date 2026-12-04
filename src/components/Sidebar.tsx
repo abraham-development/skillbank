@@ -7,6 +7,7 @@ import { api, prettyPath } from "../lib/api";
 import { useLibraryData } from "../lib/useLibraryData";
 import { AgentAvatar, STATE_LABEL } from "./AgentAvatar";
 import { AGENT_NAMES } from "../lib/format";
+import { UpdateButton } from "./UpdateButton";
 
 function NavItem({
   icon,
@@ -87,6 +88,10 @@ export default function Sidebar() {
       </nav>
 
       <div className="flex-1" />
+
+      <div className="px-2 pb-2">
+        <UpdateButton />
+      </div>
 
       <div className="space-y-1.5 border-t border-zinc-200 px-4 py-3 text-[11px] text-zinc-500 dark:border-zinc-800">
         {app.data && (

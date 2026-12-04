@@ -8,17 +8,18 @@ const STYLE: Record<AgentKey, { initials: string; bg: string }> = {
   grokbot: { initials: "Gb", bg: "bg-violet-700" },
 };
 
+// Solo dos estados a la vista: conectado o no.
 export const STATE_LABEL: Record<ConnState, string> = {
   connected: "Conectado",
-  ready: "Listo para conectar",
-  needs_guide: "Falta la guía",
-  not_installed: "No instalado",
+  ready: "No conectado",
+  needs_guide: "No conectado",
+  not_installed: "No conectado",
 };
 
 const DOT: Record<ConnState, string> = {
   connected: "bg-emerald-500",
-  ready: "bg-sky-500",
-  needs_guide: "bg-amber-500",
+  ready: "bg-zinc-400",
+  needs_guide: "bg-zinc-400",
   not_installed: "bg-zinc-400",
 };
 
@@ -36,7 +37,7 @@ export function AgentAvatar({
   const s = STYLE[agent];
   const dims = { sm: "size-6 text-[10px]", md: "size-8 text-xs", lg: "size-12 text-base" }[size];
   const dot = { sm: "size-2", md: "size-2.5", lg: "size-3.5" }[size];
-  const dim = state === "not_installed" ? "opacity-40 grayscale" : "";
+  const dim = state && state !== "connected" ? "opacity-60" : "";
   return (
     <span className="relative inline-flex shrink-0" title={title}>
       <span className={`inline-flex items-center justify-center rounded-lg font-bold text-white ${s.bg} ${dims} ${dim}`}>

@@ -12,8 +12,8 @@ const CONNECT_PHRASE = "conéctate con mi banco de skills";
 
 const STATE_TONE = {
   connected: "green",
-  ready: "sky",
-  needs_guide: "amber",
+  ready: "neutral",
+  needs_guide: "neutral",
   not_installed: "neutral",
 } as const;
 

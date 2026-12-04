@@ -89,6 +89,32 @@ export interface AppInfo {
   guide: GuideState[];
 }
 
+/** Estado de la app frente al repositorio de GitHub (src-tauri/src/updater.rs). */
+export interface UpdateStatus {
+  state: "up_to_date" | "pending" | "unknown";
+  current: string;
+  latest?: string;
+  changes: string[];
+  behind?: number;
+  message?: string;
+  blocker?: string;
+  updating: boolean;
+  source_dir: string;
+}
+
+export interface UpdateProgress {
+  step: string;
+  label: string;
+  index: number;
+  total: number;
+}
+
+export interface UpdateFinished {
+  ok: boolean;
+  message: string;
+  log?: string;
+}
+
 /** Error que devuelve el núcleo (CoreError serializado). */
 export interface CoreError {
   kind: string;
@@ -169,6 +195,8 @@ export interface GuideResult {
 
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
+  updateStatus: () => invoke<UpdateStatus>("update_status"),
+  updateApply: () => invoke<void>("update_apply"),
   bankList: () => invoke<SkillSummary[]>("bank_list"),
   bankSearch: (query: string) => invoke<SearchHit[]>("bank_search", { query }),
   skillDetail: (name: string) => invoke<SkillDetail>("skill_detail", { name }),

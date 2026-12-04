@@ -61,7 +61,7 @@ Exec=$BIN_DIR/$APP_ID
 Icon=$APP_ID
 Terminal=false
 Categories=Development;
-Keywords=skills;agent;claude;codex;cursor;antigravity;agentes;ia;
+Keywords=skills;agent;claude;cursor;antigravity;grok;agentes;ia;
 StartupWMClass=$APP_ID
 StartupNotify=true
 EOF

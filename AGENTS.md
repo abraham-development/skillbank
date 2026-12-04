@@ -14,6 +14,7 @@ App de escritorio (Tauri 2 + React) y CLI (`skillbank`) para guardar Agent Skill
   la salida humana/JSON de `output.rs`.
 - `src-tauri/` — app de escritorio (Tauri 2): `commands.rs` expone el núcleo a la interfaz,
   `watcher.rs` emite `bank-changed`/`installs-changed`/`agents-changed`.
+  `updater.rs` compara el commit grabado por `build.rs` con `origin/main` y se actualiza sola.
 - Conexión de agentes: `activity.rs` (núcleo) guarda en `~/.local/state/skillbank/agents.json`
   cada `skillbank connect` y cada uso identificado (`--agent`, `CLAUDECODE=1`, `CURSOR_AGENT`, `GROKBOT=1`).
 - `src/` — interfaz React + Vite + Tailwind 4 (`pages/`, `components/`, `lib/api.ts`).

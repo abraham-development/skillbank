@@ -6,6 +6,7 @@
 #![allow(clippy::result_large_err)]
 
 mod commands;
+mod updater;
 mod watcher;
 
 use std::sync::RwLock;
@@ -63,6 +64,8 @@ fn main() {
             commands::install_preview,
             commands::install_apply,
             commands::recent_projects,
+            commands::update_status,
+            commands::update_apply,
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar Banco de Skills");

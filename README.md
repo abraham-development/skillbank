@@ -23,6 +23,11 @@ Para la **app de escritorio** (aparece en *Mostrar aplicaciones* de Ubuntu, sin 
 scripts/install-desktop-entry.sh      # compila e instala; --uninstall la quita
 ```
 
+**Actualizaciones:** la app compara su versión con la rama `main` de GitHub. Si hay cambios, la
+barra lateral muestra **Actualización pendiente**; al pulsarlo descarga los cambios (`git pull`),
+reinstala el CLI y la app, y se reinicia. Si está al día, dice **Actualizado**. No toca el código si
+tienes cambios sin commit.
+
 Requiere las librerías de Tauri: `sudo apt install libwebkit2gtk-4.1-dev build-essential
 curl wget file pkg-config libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev`.
 
