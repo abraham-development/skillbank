@@ -33,7 +33,7 @@ Cursor) y en `~/.gemini/config/skills/` si usas Antigravity. Es lo que hace que 
 ## Uso rápido
 
 ```bash
-skillbank push .claude/skills/mi-skill --tags pdf     # subir (o por nombre: skillbank push mi-skill)
+skillbank push .claude/skills/mi-skill                # subir (o por nombre: skillbank push mi-skill)
 skillbank pull mi-skill                               # traer al proyecto actual
 skillbank pull mi-skill --agent antigravity --global  # traer a la carpeta global de Antigravity
 skillbank connect --agent claude                      # conectar un agente (la app lo muestra en verde)
@@ -48,7 +48,6 @@ Más comandos:
 
 ```bash
 skillbank new mi-skill --template con-scripts --dir .claude/skills -d "Qué hace. Úsala cuando…"
-skillbank tag mi-skill --add pdf,documentos           # etiquetas (sin nombre: lista todas)
 skillbank rename mi-skill pdf-extractor               # renombrar en el banco
 skillbank export mi-skill --claude-ai --strip-nonstandard -o ~/Descargas   # zip para claude.ai
 skillbank export --all -o ~/Respaldos                 # respaldo completo del banco

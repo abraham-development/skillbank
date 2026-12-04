@@ -3,7 +3,6 @@
 use skillbank_core::archive::{ExportOptions, ImportOptions, export_backup, export_skill, find_skill_dirs, import};
 use skillbank_core::hash::tree_hash;
 use skillbank_core::install::{PushOptions, push};
-use skillbank_core::manage::{TagOptions, tag};
 use skillbank_core::paths::Paths;
 use skillbank_core::{Context, ErrorKind};
 use std::fs;
@@ -102,12 +101,14 @@ fn exportar_para_claude_ai() {
 }
 
 #[test]
-fn respaldo_completo_conserva_etiquetas() {
+fn respaldo_completo_conserva_metadatos() {
     let t = tempfile::tempdir().unwrap();
     let a = ctx(t.path(), "bank-a");
     push_dir(&a, &skill(&t.path().join("src"), "uno", ""));
     push_dir(&a, &skill(&t.path().join("src"), "dos", ""));
-    tag(&a, "uno", &TagOptions { add: vec!["pdf".into()], ..Default::default() }).unwrap();
+    let mut m = a.bank.meta("uno");
+    m.notes = "nota".into();
+    a.bank.save_meta(&m).unwrap();
     let zip = t.path().join("respaldo.zip");
     assert_eq!(export_backup(&a, &zip).unwrap().skills, 2);
 
@@ -115,7 +116,8 @@ fn respaldo_completo_conserva_etiquetas() {
     let out = import(&b, &zip, &ImportOptions::default()).unwrap();
     assert_eq!(out.kind, "backup");
     assert_eq!(out.imported, 2);
-    assert_eq!(b.bank.meta("uno").tags, vec!["pdf"]);
+    assert_eq!(b.bank.meta("uno").notes, "nota");
+    assert_eq!(b.bank.meta("uno").created_at, m.created_at);
 }
 
 #[test]

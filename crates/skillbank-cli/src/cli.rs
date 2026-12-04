@@ -60,7 +60,7 @@ pub enum Command {
     /// Lista las skills del banco.
     #[command(visible_alias = "ls")]
     List(ListArgs),
-    /// Busca skills por nombre, etiquetas, descripción y contenido.
+    /// Busca skills por nombre, descripción y contenido.
     Search(SearchArgs),
     /// Muestra una skill del banco.
     Show(ShowArgs),
@@ -74,8 +74,6 @@ pub enum Command {
     /// Elimina una skill del banco (va a la papelera local 7 días).
     #[command(visible_alias = "rm")]
     Remove(RemoveArgs),
-    /// Cambia las etiquetas de una skill (o lista todas las etiquetas).
-    Tag(TagArgs),
     /// Renombra una skill del banco (carpeta, `name` y metadatos).
     Rename {
         /// Nombre actual.
@@ -122,12 +120,6 @@ pub enum Command {
 pub struct PushArgs {
     /// Carpeta de la skill, su SKILL.md o su nombre (se busca en las carpetas de los agentes).
     pub target: String,
-    /// Etiquetas separadas por comas (reemplazan las actuales).
-    #[arg(long, value_name = "A,B")]
-    pub tags: Option<String>,
-    /// Añade las etiquetas de --tags en vez de reemplazarlas.
-    #[arg(long, requires = "tags")]
-    pub add_tags: bool,
     /// Sobrescribe la versión del banco si es distinta. Solo con permiso del usuario.
     #[arg(long)]
     pub force: bool,
@@ -166,9 +158,6 @@ pub struct PullArgs {
 
 #[derive(Debug, Args)]
 pub struct ListArgs {
-    /// Solo las skills con esta etiqueta.
-    #[arg(long)]
-    pub tag: Option<String>,
     /// Solo las skills con errores de validación.
     #[arg(long)]
     pub invalid: bool,
@@ -178,9 +167,6 @@ pub struct ListArgs {
 pub struct SearchArgs {
     /// Texto a buscar (todas las palabras deben aparecer).
     pub query: String,
-    /// Solo las skills con esta etiqueta.
-    #[arg(long)]
-    pub tag: Option<String>,
     /// Máximo de resultados.
     #[arg(long, default_value_t = 20)]
     pub limit: usize,
@@ -248,21 +234,6 @@ pub enum ConfigCmd {
 }
 
 #[derive(Debug, Args)]
-pub struct TagArgs {
-    /// Nombre de la skill (sin él, lista todas las etiquetas del banco).
-    pub name: Option<String>,
-    /// Etiquetas a añadir (separadas por comas).
-    #[arg(long, value_name = "A,B")]
-    pub add: Vec<String>,
-    /// Etiquetas a quitar.
-    #[arg(long, value_name = "A,B")]
-    pub remove: Vec<String>,
-    /// Reemplaza todas las etiquetas.
-    #[arg(long, value_name = "A,B", conflicts_with = "add")]
-    pub set: Option<String>,
-}
-
-#[derive(Debug, Args)]
 pub struct NewArgs {
     /// Nombre de la skill (minúsculas, números y guiones).
     pub name: String,
@@ -272,9 +243,6 @@ pub struct NewArgs {
     /// Descripción: qué hace y cuándo usarla.
     #[arg(long, short)]
     pub description: Option<String>,
-    /// Etiquetas (solo con --in-bank).
-    #[arg(long, value_name = "A,B")]
-    pub tags: Option<String>,
     /// Carpeta donde crearla (por defecto, el directorio actual).
     #[arg(long, value_name = "DIR", conflicts_with = "in_bank")]
     pub dir: Option<PathBuf>,
@@ -315,9 +283,6 @@ pub struct ImportArgs {
     /// Importa solo estas skills (separadas por comas).
     #[arg(long, value_name = "A,B")]
     pub only: Option<String>,
-    /// Etiquetas a añadir a lo importado.
-    #[arg(long, value_name = "A,B")]
-    pub tags: Option<String>,
     /// Muestra qué pasaría sin escribir nada.
     #[arg(long)]
     pub dry_run: bool,

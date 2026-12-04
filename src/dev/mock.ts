@@ -86,8 +86,6 @@ export function installMock() {
           return fx.app;
         case "bank_list":
           return fx.list;
-        case "bank_tags":
-          return fx.tags;
         case "installs_list":
           return a.skill ? fx.installs.filter((i) => i.skill === a.skill) : fx.installs;
         case "bank_search": {
@@ -95,10 +93,10 @@ export function installMock() {
           return fx.list
             .filter((s) => {
               const d = fx.details[s.name];
-              const hay = fold(`${s.name} ${s.description ?? ""} ${s.tags.join(" ")} ${String(d?.body ?? "")}`);
+              const hay = fold(`${s.name} ${s.description ?? ""} ${String(d?.body ?? "")}`);
               return terms.every((t) => hay.includes(t));
             })
-            .map((s) => ({ name: s.name, description: s.description, tags: s.tags, score: 1, matched_in: ["description"] }));
+            .map((s) => ({ name: s.name, description: s.description, score: 1, matched_in: ["description"] }));
         }
         case "skill_detail": {
           const d = fx.details[a.name ?? ""];

@@ -47,7 +47,7 @@ mostrará tu ícono en verde. Si `data.guide` no es `current`, sugiérele
    o en las carpetas globales de la tabla. También puedes pasar solo el nombre.
 2. Valida: `skillbank validate <ruta> --json`. Si hay errores, propón la corrección,
    espera la aprobación del usuario, corrige y vuelve a validar.
-3. Sube: `skillbank push <ruta> --agent <tú> --json` (opcional: `--tags tag1,tag2`).
+3. Sube: `skillbank push <ruta> --agent <tú> --json`.
 4. Interpreta el resultado:
    - `status: created` o `updated` → confirma al usuario dónde quedó.
    - `status: unchanged` → el banco ya tenía exactamente esa versión.
@@ -79,8 +79,8 @@ mostrará tu ícono en verde. Si `data.guide` no es `current`, sugiérele
 
 ## Consultar
 
-- `skillbank list --json` → todas las skills (nombre, descripción, etiquetas, validez).
-- `skillbank search "<texto>" --json` → busca por nombre, etiquetas, descripción y contenido.
+- `skillbank list --json` → todas las skills (nombre, descripción, validez).
+- `skillbank search "<texto>" --json` → busca por nombre, descripción y contenido.
 - `skillbank show <nombre> --body --json` → frontmatter, cuerpo, archivos y diagnósticos.
 - `skillbank path <nombre>` → ruta de la skill dentro del banco (solo para leer).
 
@@ -100,7 +100,6 @@ mostrará tu ícono en verde. Si `data.guide` no es `current`, sugiérele
   (plantillas: `basica`, `con-scripts`, `con-referencias`). Edítala y luego súbela con `push`.
 - Para subirla a claude.ai: `skillbank export <nombre> --claude-ai -o <carpeta> --json`.
   Si falla por campos de Claude Code, ofrece `--strip-nonstandard` (solo cambia la copia).
-- Etiquetas: `skillbank tag <nombre> --add a,b --json`.
 
 ## Códigos de salida
 

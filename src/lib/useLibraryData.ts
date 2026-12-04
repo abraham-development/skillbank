@@ -5,7 +5,6 @@ import { api } from "./api";
 
 export function useLibraryData() {
   const skills = useQuery({ queryKey: ["bank", "list"], queryFn: api.bankList });
-  const tags = useQuery({ queryKey: ["bank", "tags"], queryFn: api.bankTags });
   const installs = useQuery({ queryKey: ["installs"], queryFn: () => api.installsList() });
 
   const { installsBySkill, outdatedBySkill } = useMemo(() => {
@@ -18,5 +17,5 @@ export function useLibraryData() {
     return { installsBySkill: all, outdatedBySkill: outdated };
   }, [installs.data]);
 
-  return { skills, tags, installs, installsBySkill, outdatedBySkill };
+  return { skills, installs, installsBySkill, outdatedBySkill };
 }

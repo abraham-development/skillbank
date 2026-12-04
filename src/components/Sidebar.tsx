@@ -1,7 +1,7 @@
-// Barra lateral: filtros de la biblioteca, etiquetas y estado de la instalación.
+// Barra lateral: filtros de la biblioteca, agentes y estado de la instalación.
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { AlertTriangle, CheckCircle2, Library, PlugZap, RefreshCcw, Sparkles, XCircle } from "lucide-react";
+import { CheckCircle2, Library, PlugZap, RefreshCcw, Sparkles, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { api, prettyPath } from "../lib/api";
 import { useLibraryData } from "../lib/useLibraryData";
@@ -44,8 +44,7 @@ export default function Sidebar() {
   const [params] = useSearchParams();
   const onLibrary = location.pathname === "/";
   const filter = onLibrary ? (params.get("filtro") ?? "todas") : "";
-  const activeTag = onLibrary ? params.get("tag") : null;
-  const { skills, tags, outdatedBySkill } = useLibraryData();
+  const { skills, outdatedBySkill } = useLibraryData();
   const app = useQuery({ queryKey: ["app"], queryFn: api.appInfo });
   const agents = useQuery({ queryKey: ["agents"], queryFn: api.agentsStatus });
   const onAgents = location.pathname === "/agentes";
@@ -62,7 +61,6 @@ export default function Sidebar() {
   const list = skills.data ?? [];
   const counts = {
     todas: list.length,
-    avisos: list.filter((s) => s.valid && s.warnings > 0).length,
     invalidas: list.filter((s) => !s.valid).length,
     claude: list.filter((s) => s.claude_code_fields.length > 0).length,
     desactualizadas: Object.keys(outdatedBySkill).length,
@@ -80,29 +78,15 @@ export default function Sidebar() {
       </div>
 
       <nav className="space-y-0.5 px-2">
-        <NavItem icon={<Library className="size-4" />} label="Todas" count={counts.todas} active={filter === "todas" && !activeTag} onClick={() => go({})} />
+        <NavItem icon={<Library className="size-4" />} label="Todas" count={counts.todas} active={filter === "todas"} onClick={() => go({})} />
         <NavItem icon={<RefreshCcw className="size-4" />} label="Desactualizadas" count={counts.desactualizadas} active={filter === "desactualizadas"} onClick={() => go({ filtro: "desactualizadas" })} />
-        <NavItem icon={<AlertTriangle className="size-4" />} label="Con avisos" count={counts.avisos} active={filter === "avisos"} onClick={() => go({ filtro: "avisos" })} />
         <NavItem icon={<XCircle className="size-4" />} label="Inválidas" count={counts.invalidas} active={filter === "invalidas"} onClick={() => go({ filtro: "invalidas" })} />
         <NavItem icon={<Sparkles className="size-4" />} label="Solo Claude Code" count={counts.claude} active={filter === "claude"} onClick={() => go({ filtro: "claude" })} />
         <div className="my-2 border-t border-zinc-200 dark:border-zinc-800" />
         <NavItem icon={<PlugZap className="size-4" />} label="Agentes" count={connectedCount} active={onAgents} onClick={() => navigate("/agentes")} />
       </nav>
 
-      <div className="mt-6 px-4 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">Etiquetas</div>
-      <div className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-4">
-        {(tags.data ?? []).length === 0 && <p className="px-2.5 text-xs text-zinc-400">Aún no hay etiquetas.</p>}
-        {(tags.data ?? []).map((t) => (
-          <NavItem
-            key={t.tag}
-            icon={<span className="text-zinc-400">#</span>}
-            label={t.tag}
-            count={t.count}
-            active={activeTag === t.tag}
-            onClick={() => go({ tag: t.tag })}
-          />
-        ))}
-      </div>
+      <div className="flex-1" />
 
       <div className="space-y-1.5 border-t border-zinc-200 px-4 py-3 text-[11px] text-zinc-500 dark:border-zinc-800">
         {app.data && (

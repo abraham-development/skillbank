@@ -119,10 +119,10 @@ fn push_pull_ida_y_vuelta() {
     let e = Env::new();
     let a = e.project("a");
     let src = write_skill(&a.join(".claude/skills"), "demo", "");
-    assert_eq!(e.json(&a, &["push", ".claude/skills/demo", "--tags", "Pruebas, demo"]).code, 0);
+    assert_eq!(e.json(&a, &["push", ".claude/skills/demo"]).code, 0);
     assert!(e.bank().join("skills/demo/SKILL.md").is_file());
     let meta: Value = serde_json::from_str(&fs::read_to_string(e.bank().join("meta/demo.json")).unwrap()).unwrap();
-    assert_eq!(meta["tags"], serde_json::json!(["demo", "pruebas"]));
+    assert!(meta.get("tags").is_none());
     assert_eq!(meta["executables"], serde_json::json!(["scripts/run.sh"]));
 
     let b = e.project("b");
@@ -385,13 +385,14 @@ fn list_search_show_validate() {
     let md = cc.join("SKILL.md");
     let text = fs::read_to_string(&md).unwrap().replacen("---\n#", "model: sonnet\n---\n#", 1);
     fs::write(&md, text).unwrap();
-    e.json(&a, &["push", "pdf-tools", "--tags", "pdf"]);
+    e.json(&a, &["push", "pdf-tools"]);
     e.json(&a, &["push", "solo-cc"]);
 
     let o = e.json(&a, &["list"]);
     assert_eq!(o.json["data"].as_array().unwrap().len(), 2);
-    let o = e.json(&a, &["list", "--tag", "pdf"]);
-    assert_eq!(o.json["data"].as_array().unwrap().len(), 1);
+    // Las etiquetas ya no existen.
+    assert_eq!(e.json(&a, &["list", "--tag", "pdf"]).code, 2);
+    assert_eq!(e.json(&a, &["tag", "pdf-tools", "--add", "x"]).code, 2);
 
     let o = e.json(&a, &["search", "facturas"]);
     assert_eq!(o.json["data"][0]["name"], "pdf-tools");
@@ -533,14 +534,9 @@ fn tag_rename_new() {
     assert_eq!(e.json(&a, &["new", "x", "--template", "nope"]).code, 2);
     assert_eq!(e.json(&a, &["validate", ".claude/skills/mi-skill", "--profile", "claude-ai", "--strict"]).code, 0);
 
-    let o = e.json(&a, &["new", "en-banco", "--in-bank", "--tags", "uno,dos"]);
+    let o = e.json(&a, &["new", "en-banco", "--in-bank"]);
     assert_eq!(o.code, 0, "{}", o.stdout);
     assert_eq!(e.json(&a, &["new", "en-banco", "--in-bank"]).code, 5);
-
-    let o = e.json(&a, &["tag", "en-banco", "--add", "tres", "--remove", "uno"]);
-    assert_eq!(o.json["data"]["tags"], serde_json::json!(["dos", "tres"]));
-    let o = e.json(&a, &["tag"]);
-    assert_eq!(o.json["data"].as_array().unwrap().len(), 2);
 
     let o = e.json(&a, &["rename", "en-banco", "renombrada"]);
     assert_eq!(o.code, 0, "{}", o.stdout);
@@ -556,7 +552,7 @@ fn exportar_e_importar_desde_el_cli() {
     let e = Env::new();
     let a = e.project("a");
     write_skill(&a.join(".claude/skills"), "demo", "");
-    e.json(&a, &["push", "demo", "--tags", "x"]);
+    e.json(&a, &["push", "demo"]);
     let out = e.t.path().join("out");
     let o = e.json(&a, &["export", "demo", "-o", out.to_str().unwrap()]);
     assert_eq!(o.code, 0, "{}", o.stdout);
@@ -572,7 +568,7 @@ fn exportar_e_importar_desde_el_cli() {
     assert!(!e2.bank().join("skills/demo").exists());
     let o = e2.json(&b, &["import", out.join("respaldo.zip").to_str().unwrap()]);
     assert_eq!(o.code, 0, "{}", o.stdout);
-    let o = e2.json(&b, &["list", "--tag", "x"]);
+    let o = e2.json(&b, &["list"]);
     assert_eq!(o.json["data"].as_array().unwrap().len(), 1);
 
     // Conflicto al importar una versión distinta.

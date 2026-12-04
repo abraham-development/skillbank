@@ -10,7 +10,7 @@ use crate::error::{CoreError, ErrorKind, IoContext, Result};
 use crate::fsutil::{self, is_ignored_name, list_files};
 use crate::hash::tree_hash;
 use crate::lock::LockMode;
-use crate::meta::{SkillMeta, Source, hostname, normalize_tags};
+use crate::meta::{SkillMeta, Source, hostname};
 use crate::skill::frontmatter::remove_top_level_keys;
 use crate::skill::validate::{Diagnostic, Profile, Severity, ValidateOptions, validate_dir, validate_text};
 use chrono::Utc;
@@ -290,7 +290,6 @@ pub struct ImportOptions {
     pub force: bool,
     pub skip_existing: bool,
     pub only: Option<Vec<String>>,
-    pub tags: Option<Vec<String>>,
     pub dry_run: bool,
 }
 
@@ -458,12 +457,8 @@ pub fn import(ctx: &Context, path: &Path, opts: &ImportOptions) -> Result<Import
         if let Some(b) = &backup_root
             && let Ok(Some(m)) = SkillMeta::load(&b.join("meta").join(format!("{name}.json")))
         {
-            meta.tags = m.tags;
             meta.created_at = m.created_at;
             meta.notes = m.notes;
-        }
-        if let Some(t) = &opts.tags {
-            meta.tags = normalize_tags(meta.tags.iter().cloned().chain(t.iter().cloned()));
         }
         meta.name = name.clone();
         meta.updated_at = Utc::now();

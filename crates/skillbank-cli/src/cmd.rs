@@ -57,8 +57,6 @@ pub fn push(ctx: &Context, a: &PushArgs, agents: &[String]) -> Result<Reply> {
     let agent = identity(agents)?;
     let opts = PushOptions {
         force: a.force,
-        tags: a.tags.as_ref().map(|t| vec![t.clone()]),
-        add_tags: a.add_tags,
         allow_invalid: a.allow_invalid,
         dry_run: a.dry_run,
         full_diff: a.diff,
@@ -74,9 +72,6 @@ pub fn push(ctx: &Context, a: &PushArgs, agents: &[String]) -> Result<Reply> {
         (PushStatus::Updated, true) => "se actualizaría en el banco [simulación]",
     };
     let mut human = format!("  Origen: {}\n  Banco:  {}\n", ps(ctx, &out.source), ps(ctx, &out.bank_path));
-    if !out.tags.is_empty() {
-        human.push_str(&format!("  Etiquetas: {}\n", out.tags.join(", ")));
-    }
     if let Some(w) = &out.registry_warning {
         human.push_str(&format!("  ⚠ No se pudo actualizar el registro de instalaciones ({w}).\n"));
     }
@@ -133,10 +128,6 @@ pub fn pull(ctx: &Context, a: &PullArgs, agents: &[String]) -> Result<Reply> {
 
 pub fn list(ctx: &Context, a: &ListArgs) -> Result<Reply> {
     let mut all = ctx.bank.list()?;
-    if let Some(t) = &a.tag {
-        let t = t.to_lowercase();
-        all.retain(|s| s.tags.contains(&t));
-    }
     if a.invalid {
         all.retain(|s| !s.valid);
     }
@@ -158,10 +149,9 @@ pub fn list(ctx: &Context, a: &ListArgs) -> Result<Reply> {
         if !s.claude_code_fields.is_empty() {
             badges.push("solo Claude Code".to_string());
         }
-        let tags = if s.tags.is_empty() { String::new() } else { format!(" #{}", s.tags.join(" #")) };
         let b = if badges.is_empty() { String::new() } else { format!(" [{}]", badges.join(", ")) };
         human.push_str(&format!(
-            "  {:<width$}  {}{tags}{b}\n",
+            "  {:<width$}  {}{b}\n",
             s.name,
             trunc(s.description.as_deref().unwrap_or("(sin descripción)"), 80),
         ));
@@ -170,7 +160,7 @@ pub fn list(ctx: &Context, a: &ListArgs) -> Result<Reply> {
 }
 
 pub fn search_cmd(ctx: &Context, a: &SearchArgs) -> Result<Reply> {
-    let hits = search::search(&ctx.bank, &a.query, a.tag.as_deref(), a.limit)?;
+    let hits = search::search(&ctx.bank, &a.query, a.limit)?;
     if hits.is_empty() {
         return Ok(Reply::new(format!("Sin resultados para \"{}\".", a.query), &hits));
     }
@@ -203,9 +193,6 @@ pub fn show(ctx: &Context, a: &ShowArgs) -> Result<Reply> {
     let mut human = String::new();
     human.push_str(&format!("  {}\n", d.summary.description.as_deref().unwrap_or("(sin descripción)")));
     human.push_str(&format!("  Ruta: {}\n", ps(ctx, &d.summary.path)));
-    if !d.summary.tags.is_empty() {
-        human.push_str(&format!("  Etiquetas: {}\n", d.summary.tags.join(", ")));
-    }
     human.push_str(&format!(
         "  Actualizada: {}   Hash: {}\n",
         d.summary.updated_at.format("%Y-%m-%d %H:%M"),
@@ -443,34 +430,7 @@ fn split_list(values: &[String]) -> Vec<String> {
     values.iter().flat_map(|v| v.split(',')).map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect()
 }
 
-// ───────────── tag / rename / new ─────────────
-
-pub fn tag(ctx: &Context, a: &TagArgs) -> Result<Reply> {
-    let Some(name) = &a.name else {
-        let tags = manage::all_tags(ctx)?;
-        let human: String = tags.iter().map(|(t, n)| format!("  #{t}  ({n})\n")).collect();
-        let data: Vec<Value> = tags.iter().map(|(t, n)| json!({"tag": t, "count": n})).collect();
-        let msg = if tags.is_empty() {
-            "No hay etiquetas todavía.".to_string()
-        } else {
-            format!("{} etiqueta(s):", tags.len())
-        };
-        return Ok(Reply::new(msg, data).human(human));
-    };
-    let opts = manage::TagOptions {
-        add: split_list(&a.add),
-        remove: split_list(&a.remove),
-        set: a.set.as_ref().map(|s| split_list(std::slice::from_ref(s))),
-    };
-    let out = manage::tag(ctx, name, &opts)?;
-    let shown = if out.tags.is_empty() { "(sin etiquetas)".to_string() } else { format!("#{}", out.tags.join(" #")) };
-    let msg = if out.changed {
-        format!("✓ Etiquetas de '{name}': {shown}")
-    } else {
-        format!("Etiquetas de '{name}': {shown}")
-    };
-    Ok(Reply::new(msg, &out))
-}
+// ───────────── rename / new ─────────────
 
 pub fn rename(ctx: &Context, old: &str, new: &str) -> Result<Reply> {
     let out = manage::rename(ctx, old, new)?;
@@ -487,12 +447,7 @@ pub fn rename(ctx: &Context, old: &str, new: &str) -> Result<Reply> {
 pub fn new(ctx: &Context, a: &NewArgs) -> Result<Reply> {
     let dest =
         if a.in_bank { manage::NewDest::Bank } else { manage::NewDest::Dir(abs_opt(&a.dir).unwrap_or_else(cwd)) };
-    let opts = manage::NewOptions {
-        template: a.template.clone(),
-        description: a.description.clone(),
-        tags: a.tags.as_ref().map(|t| split_list(std::slice::from_ref(t))).unwrap_or_default(),
-        dest,
-    };
+    let opts = manage::NewOptions { template: a.template.clone(), description: a.description.clone(), dest };
     let out = manage::new_skill(ctx, &a.name, &opts)?;
     let mut human = format!("  Ruta: {}\n  Archivos: {}\n", ps(ctx, &out.path), out.files.join(", "));
     human.push_str(if out.in_bank {
@@ -573,7 +528,6 @@ pub fn import(ctx: &Context, a: &ImportArgs) -> Result<Reply> {
         force: a.force,
         skip_existing: a.skip_existing,
         only: a.only.as_ref().map(|o| split_list(std::slice::from_ref(o))),
-        tags: a.tags.as_ref().map(|t| split_list(std::slice::from_ref(t))),
         dry_run: a.dry_run,
     };
     let path = if a.source.is_absolute() { a.source.clone() } else { cwd().join(&a.source) };

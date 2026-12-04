@@ -47,7 +47,6 @@ export const COMMAND_VERBS: Record<string, string> = {
   path: "consultó la ruta de",
   validate: "validó",
   remove: "eliminó",
-  tag: "etiquetó",
   rename: "renombró",
   new: "creó",
   export: "exportó",

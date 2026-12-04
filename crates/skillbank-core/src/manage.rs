@@ -1,9 +1,9 @@
-//! Gestión de skills del banco: etiquetas, renombrar y crear desde plantillas.
+//! Gestión de skills del banco: renombrar y crear desde plantillas.
 
 use crate::Context;
 use crate::error::{CoreError, ErrorKind, IoContext, Result};
 use crate::hash::tree_hash;
-use crate::meta::{SkillMeta, Source, hostname, normalize_tags};
+use crate::meta::{SkillMeta, Source, hostname};
 use crate::registry::Registry;
 use crate::skill::frontmatter::set_name;
 use crate::skill::validate::{Diagnostic, Severity, ValidateOptions, validate_dir, validate_text};
@@ -12,57 +12,6 @@ use serde::Serialize;
 use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
-
-// ───────────────────────────── etiquetas ─────────────────────────────
-
-#[derive(Debug, Clone, Default)]
-pub struct TagOptions {
-    pub add: Vec<String>,
-    pub remove: Vec<String>,
-    pub set: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct TagOutcome {
-    pub name: String,
-    pub tags: Vec<String>,
-    pub changed: bool,
-}
-
-pub fn tag(ctx: &Context, name: &str, opts: &TagOptions) -> Result<TagOutcome> {
-    ctx.bank.require(name)?;
-    let _lock = ctx.lock_exclusive()?;
-    let mut meta = ctx.bank.meta(name);
-    let before = meta.tags.clone();
-    let mut tags = match &opts.set {
-        Some(s) => normalize_tags(s),
-        None => meta.tags.clone(),
-    };
-    tags = normalize_tags(tags.into_iter().chain(opts.add.iter().cloned()));
-    let remove = normalize_tags(&opts.remove);
-    tags.retain(|t| !remove.contains(t));
-    let changed = tags != before;
-    if changed || !ctx.bank.meta_path(name).exists() {
-        meta.tags = tags.clone();
-        if meta.content_hash.is_empty() {
-            meta.content_hash = tree_hash(&ctx.bank.skill_dir(name))?;
-        }
-        ctx.bank.save_meta(&meta)?;
-        crate::sync::mark_dirty(&ctx.paths.sync_state_file());
-    }
-    Ok(TagOutcome { name: name.to_string(), tags, changed })
-}
-
-/// Todas las etiquetas del banco con su número de skills.
-pub fn all_tags(ctx: &Context) -> Result<Vec<(String, usize)>> {
-    let mut counts: std::collections::BTreeMap<String, usize> = Default::default();
-    for n in ctx.bank.names()? {
-        for t in ctx.bank.meta(&n).tags {
-            *counts.entry(t).or_default() += 1;
-        }
-    }
-    Ok(counts.into_iter().collect())
-}
 
 // ───────────────────────────── nombres ─────────────────────────────
 
@@ -143,7 +92,6 @@ pub enum NewDest {
 pub struct NewOptions {
     pub template: String,
     pub description: Option<String>,
-    pub tags: Vec<String>,
     pub dest: NewDest,
 }
 
@@ -281,7 +229,6 @@ pub fn new_skill(ctx: &Context, name: &str, opts: &NewOptions) -> Result<NewOutc
             let _ = fs::remove_dir_all(tmp.parent().unwrap());
             let stored = stored?;
             let mut meta = SkillMeta::new(name);
-            meta.tags = normalize_tags(&opts.tags);
             meta.content_hash = h;
             meta.executables = stored.iter().filter(|f| f.executable).map(|f| f.rel.clone()).collect();
             meta.source = Some(Source { kind: "new".into(), path: None, agent: None, host: hostname() });

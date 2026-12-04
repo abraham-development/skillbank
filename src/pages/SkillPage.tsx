@@ -7,7 +7,7 @@ import remarkGfm from "remark-gfm";
 import { ArrowLeft, Check, Download, FileText, FolderOpen, Terminal } from "lucide-react";
 import { api, prettyPath, type SkillDetail } from "../lib/api";
 import { AGENT_NAMES, fileSize, fullDate, plural, relativeTime, shortHash } from "../lib/format";
-import { Badge, Button, DiagnosticsList, ErrorBox, Spinner, StatusBadge, TagChip } from "../components/ui";
+import { Badge, Button, DiagnosticsList, ErrorBox, Spinner, StatusBadge } from "../components/ui";
 import InstallDialog from "../components/InstallDialog";
 
 type Tab = "vista" | "archivos" | "instalaciones" | "validacion";
@@ -193,7 +193,6 @@ export default function SkillPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="selectable font-mono text-2xl font-semibold tracking-tight">{d.name}</h1>
               {!d.valid && <Badge tone="red">inválida</Badge>}
-              {d.valid && warnings > 0 && <Badge tone="amber">{plural(warnings, "aviso", "avisos")}</Badge>}
               {d.claude_code_fields.length > 0 && <Badge tone="violet">solo Claude Code</Badge>}
               {outdated > 0 && <Badge tone="amber">{plural(outdated, "copia desactualizada", "copias desactualizadas")}</Badge>}
             </div>
@@ -214,9 +213,6 @@ export default function SkillPage() {
               </button>
             )}
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
-              {d.tags.map((t) => (
-                <TagChip key={t} tag={t} onClick={() => navigate(`/?tag=${encodeURIComponent(t)}`)} />
-              ))}
               <span title={fullDate(d.updated_at)}>Actualizada {relativeTime(d.updated_at)}</span>
               <span>·</span>
               <span className="font-mono" title={d.content_hash}>

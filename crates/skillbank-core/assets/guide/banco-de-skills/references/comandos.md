@@ -9,7 +9,7 @@
 - [list, search, show, path](#list-search-show-path)
 - [validate](#validate)
 - [remove](#remove)
-- [tag, rename, new](#tag-rename-new)
+- [rename, new](#rename-new)
 - [export, import](#export-import)
 - [installed, outdated, scan](#installed-outdated-scan)
 - [doctor](#doctor)
@@ -33,12 +33,11 @@ el entorno (`CLAUDECODE=1` → claude, `CURSOR_AGENT` → cursor); Antigravity d
 
 ## push
 
-`skillbank push <ruta|nombre> [--agent X] [--tags a,b] [--add-tags] [--force] [--dry-run] [--diff] [--allow-invalid]`
+`skillbank push <ruta|nombre> [--agent X] [--force] [--dry-run] [--diff] [--allow-invalid]`
 
 - `<ruta>`: carpeta de la skill o su `SKILL.md`. Con un nombre, se busca en las carpetas
   de skills del proyecto y globales de los agentes.
 - El banco guarda la skill con el `name` del frontmatter.
-- `--tags` reemplaza las etiquetas; con `--add-tags` se añaden.
 - `--dry-run` muestra qué pasaría sin escribir.
 - `--diff` incluye el parche completo de SKILL.md en el conflicto.
 - `--force` sobrescribe la versión del banco. **Solo con permiso explícito del usuario.**
@@ -59,8 +58,8 @@ el entorno (`CLAUDECODE=1` → claude, `CURSOR_AGENT` → cursor); Antigravity d
 
 ## list, search, show, path
 
-- `skillbank list [--tag T] [--json]`
-- `skillbank search "<texto>" [--tag T] [--limit N] [--json]`
+- `skillbank list [--invalid] [--json]`
+- `skillbank search "<texto>" [--limit N] [--json]`
 - `skillbank show <nombre> [--body] [--json]`
 - `skillbank path <nombre>`
 
@@ -77,19 +76,18 @@ el entorno (`CLAUDECODE=1` → claude, `CURSOR_AGENT` → cursor); Antigravity d
 `skillbank remove <nombre> --yes` — mueve la skill a la papelera local (7 días).
 **Solo si el usuario lo pidió.**
 
-## tag, rename, new
+## rename, new
 
-- `skillbank tag [<nombre>] [--add a,b] [--remove a] [--set a,b]` — sin nombre, lista las etiquetas.
 - `skillbank rename <viejo> <nuevo>` — cambia carpeta, `name` y metadatos. Las copias ya
   instaladas conservan el nombre anterior.
-- `skillbank new <nombre> [--template basica|con-scripts|con-referencias] [-d "…"] [--dir DIR | --in-bank] [--tags a,b]`
+- `skillbank new <nombre> [--template basica|con-scripts|con-referencias] [-d "…"] [--dir DIR | --in-bank]`
 
 ## export, import
 
 - `skillbank export <nombre>... [-o archivo.zip|carpeta] [--claude-ai] [--strip-nonstandard]`
   — un `.zip` por skill con `<nombre>/SKILL.md…` (formato de claude.ai).
 - `skillbank export --all [-o carpeta]` — respaldo completo (`bank.json`, `skills/`, `meta/`).
-- `skillbank import <zip|carpeta> [--skip-existing | --force] [--only a,b] [--tags a,b] [--dry-run]`
+- `skillbank import <zip|carpeta> [--skip-existing | --force] [--only a,b] [--dry-run]`
   — si hay versiones distintas en el banco, no importa nada sin `--skip-existing` o `--force`.
   Rechaza zips con rutas peligrosas, enlaces simbólicos, más de 2000 entradas o más de 50 MB.
 

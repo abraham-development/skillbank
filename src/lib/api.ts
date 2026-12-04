@@ -17,7 +17,6 @@ export interface Diagnostic {
 export interface SkillSummary {
   name: string;
   description: string | null;
-  tags: string[];
   created_at: string;
   updated_at: string;
   content_hash: string;
@@ -51,7 +50,6 @@ export interface InstallView {
 }
 
 export interface SkillMeta {
-  tags: string[];
   source?: { kind: string; path?: string; agent?: string; host?: string };
   notes: string;
 }
@@ -69,15 +67,9 @@ export interface SkillDetail extends SkillSummary {
 export interface SearchHit {
   name: string;
   description: string | null;
-  tags: string[];
   score: number;
   matched_in: string[];
   snippet?: string;
-}
-
-export interface TagCount {
-  tag: string;
-  count: number;
 }
 
 export interface GuideState {
@@ -176,8 +168,7 @@ export interface GuideResult {
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
   bankList: () => invoke<SkillSummary[]>("bank_list"),
-  bankTags: () => invoke<TagCount[]>("bank_tags"),
-  bankSearch: (query: string, tag?: string) => invoke<SearchHit[]>("bank_search", { query, tag: tag ?? null }),
+  bankSearch: (query: string) => invoke<SearchHit[]>("bank_search", { query }),
   skillDetail: (name: string) => invoke<SkillDetail>("skill_detail", { name }),
   skillReadFile: (name: string, path: string) =>
     invoke<{ path: string; size: number; text: string | null; binary: boolean }>("skill_read_file", { name, path }),

@@ -27,26 +27,6 @@ export function Badge({ tone = "neutral", children, title }: { tone?: Tone; chil
   );
 }
 
-export function TagChip({ tag, onClick, active }: { tag: string; onClick?: () => void; active?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        onClick?.();
-      }}
-      className={`rounded-md px-1.5 py-0.5 text-[11px] font-medium transition ${
-        active
-          ? "bg-brand-600 text-white"
-          : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700"
-      }`}
-    >
-      #{tag}
-    </button>
-  );
-}
-
 const STATUS_TONE: Record<InstallStatus, Tone> = {
   up_to_date: "green",
   outdated: "amber",

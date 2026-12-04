@@ -1,4 +1,4 @@
-//! Búsqueda en memoria (sin acentos ni mayúsculas) por nombre, etiquetas, descripción y contenido.
+//! Búsqueda en memoria (sin acentos ni mayúsculas) por nombre, descripción y contenido.
 
 use crate::bank::Bank;
 use crate::error::Result;
@@ -10,9 +10,8 @@ use serde::Serialize;
 pub struct SearchHit {
     pub name: String,
     pub description: Option<String>,
-    pub tags: Vec<String>,
     pub score: u32,
-    /// name | tags | description | body
+    /// name | description | body
     pub matched_in: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub snippet: Option<String>,
@@ -29,23 +28,15 @@ fn snippet_for(text: &str, term: &str) -> Option<String> {
     None
 }
 
-/// Busca `query` (todas las palabras deben aparecer). `tag` filtra por etiqueta.
-pub fn search(bank: &Bank, query: &str, tag: Option<&str>, limit: usize) -> Result<Vec<SearchHit>> {
+/// Busca `query` (todas las palabras deben aparecer).
+pub fn search(bank: &Bank, query: &str, limit: usize) -> Result<Vec<SearchHit>> {
     let terms: Vec<String> = fold(query).split_whitespace().map(str::to_string).collect();
-    let tag = tag.map(fold);
     let mut hits = Vec::new();
     for name in bank.names()? {
-        let meta = bank.meta(&name);
-        if let Some(t) = &tag
-            && !meta.tags.iter().any(|x| fold(x) == *t)
-        {
-            continue;
-        }
         let Ok(doc) = SkillDoc::load(&bank.skill_dir(&name)) else { continue };
         let fname = fold(&name);
         let fdesc = fold(doc.description.as_deref().unwrap_or(""));
         let fbody = fold(&doc.body);
-        let ftags: Vec<String> = meta.tags.iter().map(|t| fold(t)).collect();
 
         let mut score = 0u32;
         let mut matched = Vec::new();
@@ -59,13 +50,6 @@ pub fn search(bank: &Bank, query: &str, tag: Option<&str>, limit: usize) -> Resu
             } else if fname.contains(term.as_str()) {
                 s += 50;
                 matched.push("name");
-            }
-            if ftags.iter().any(|t| t == term) {
-                s += 40;
-                matched.push("tags");
-            } else if ftags.iter().any(|t| t.contains(term.as_str())) {
-                s += 20;
-                matched.push("tags");
             }
             if fdesc.contains(term.as_str()) {
                 s += 20;
@@ -99,7 +83,6 @@ pub fn search(bank: &Bank, query: &str, tag: Option<&str>, limit: usize) -> Resu
         hits.push(SearchHit {
             name: name.clone(),
             description: doc.description.clone(),
-            tags: meta.tags.clone(),
             score,
             matched_in: matched.into_iter().map(str::to_string).collect(),
             snippet,

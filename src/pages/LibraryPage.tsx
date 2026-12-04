@@ -1,17 +1,16 @@
-// Biblioteca: todas las skills del banco con búsqueda, filtros y etiquetas.
+// Biblioteca: todas las skills del banco con búsqueda y filtros.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { ArrowDownAZ, Clock, Copy, Search, Terminal, X } from "lucide-react";
 import { api, type SkillSummary } from "../lib/api";
 import { plural, relativeTime } from "../lib/format";
 import { useLibraryData } from "../lib/useLibraryData";
-import { Badge, ErrorBox, Spinner, TagChip } from "../components/ui";
+import { Badge, ErrorBox, Spinner } from "../components/ui";
 
 const FILTER_TITLES: Record<string, string> = {
   todas: "Todas las skills",
   desactualizadas: "Con copias desactualizadas",
-  avisos: "Con avisos de validación",
   invalidas: "Inválidas",
   claude: "Con campos solo de Claude Code",
 };
@@ -20,13 +19,11 @@ function SkillCard({
   s,
   installs,
   outdated,
-  onTag,
   snippet,
 }: {
   s: SkillSummary;
   installs: number;
   outdated: number;
-  onTag: (t: string) => void;
   snippet?: string;
 }) {
   return (
@@ -47,12 +44,8 @@ function SkillCard({
       </p>
       {snippet && <p className="mt-2 line-clamp-1 text-xs text-zinc-400 italic">«{snippet}»</p>}
       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
-        {s.tags.map((t) => (
-          <TagChip key={t} tag={t} onClick={() => onTag(t)} />
-        ))}
         <span className="flex-1" />
         {!s.valid && <Badge tone="red">inválida</Badge>}
-        {s.valid && s.warnings > 0 && <Badge tone="amber">{plural(s.warnings, "aviso", "avisos")}</Badge>}
         {s.claude_code_fields.length > 0 && (
           <Badge tone="violet" title={s.claude_code_fields.join(", ")}>
             solo Claude Code
@@ -103,9 +96,7 @@ function EmptyBank() {
 
 export default function LibraryPage() {
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const filter = params.get("filtro") ?? "todas";
-  const tag = params.get("tag");
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [sort, setSort] = useState<"name" | "recent">("name");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -143,11 +134,9 @@ export default function LibraryPage() {
 
   const visible = useMemo(() => {
     let list = skills.data ?? [];
-    if (filter === "avisos") list = list.filter((s) => s.valid && s.warnings > 0);
     if (filter === "invalidas") list = list.filter((s) => !s.valid);
     if (filter === "claude") list = list.filter((s) => s.claude_code_fields.length > 0);
     if (filter === "desactualizadas") list = list.filter((s) => outdatedBySkill[s.name]);
-    if (tag) list = list.filter((s) => s.tags.includes(tag));
     if (q && search.data) {
       const order = new Map(search.data.map((h, i) => [h.name, i]));
       list = list.filter((s) => order.has(s.name)).sort((a, b) => order.get(a.name)! - order.get(b.name)!);
@@ -155,10 +144,9 @@ export default function LibraryPage() {
       list = [...list].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     }
     return list;
-  }, [skills.data, filter, tag, q, search.data, sort, outdatedBySkill]);
+  }, [skills.data, filter, q, search.data, sort, outdatedBySkill]);
 
   const snippets = useMemo(() => new Map((search.data ?? []).map((h) => [h.name, h.snippet])), [search.data]);
-  const setTag = (t: string) => navigate(`/?tag=${encodeURIComponent(t)}`);
 
   if (skills.isLoading) return <Spinner />;
   if (skills.error) return <ErrorBox error={skills.error} />;
@@ -173,7 +161,7 @@ export default function LibraryPage() {
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar por nombre, etiqueta, descripción o contenido…   Ctrl+K"
+            placeholder="Buscar por nombre, descripción o contenido…   Ctrl+K"
             className="w-full rounded-lg border border-zinc-200 bg-white py-2 pr-9 pl-9 text-sm outline-none placeholder:text-zinc-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900"
           />
           {query && (
@@ -210,7 +198,7 @@ export default function LibraryPage() {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
         <div className="mb-4 flex items-baseline gap-2">
-          <h1 className="text-lg font-semibold">{tag ? `#${tag}` : FILTER_TITLES[filter] ?? "Skills"}</h1>
+          <h1 className="text-lg font-semibold">{FILTER_TITLES[filter] ?? "Skills"}</h1>
           <span className="text-sm text-zinc-500">
             {plural(visible.length, "skill", "skills")}
             {q && ` para “${q}”`}
@@ -226,7 +214,6 @@ export default function LibraryPage() {
                 s={s}
                 installs={installsBySkill[s.name] ?? 0}
                 outdated={outdatedBySkill[s.name] ?? 0}
-                onTag={setTag}
                 snippet={q ? snippets.get(s.name) : undefined}
               />
             ))}

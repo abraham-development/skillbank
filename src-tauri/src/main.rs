@@ -51,7 +51,6 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
             commands::bank_list,
-            commands::bank_tags,
             commands::bank_search,
             commands::skill_detail,
             commands::skill_read_file,

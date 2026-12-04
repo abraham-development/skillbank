@@ -2,7 +2,7 @@
 //! ```text
 //! <bank>/bank.json  RCLONE_TEST
 //! <bank>/skills/<name>/…        carpetas de skill idénticas a lo que se instala
-//! <bank>/meta/<name>.json       metadatos (etiquetas, fechas, origen)
+//! <bank>/meta/<name>.json       metadatos (fechas, origen)
 //! <bank>/.skillbank/            interno, no se sincroniza: bank.lock, staging/, trash/
 //! ```
 
@@ -30,7 +30,6 @@ pub struct Bank {
 pub struct SkillSummary {
     pub name: String,
     pub description: Option<String>,
-    pub tags: Vec<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub content_hash: String,
@@ -208,7 +207,6 @@ impl Bank {
         Ok(SkillSummary {
             name: name.to_string(),
             description: doc.description,
-            tags: meta.tags.clone(),
             created_at: meta.created_at,
             updated_at: meta.updated_at,
             content_hash,

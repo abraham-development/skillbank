@@ -57,7 +57,7 @@ Sin agente identificado sale con `USAGE` (exit 2). Si la guía no está al día,
 ```json
 { "name": "pdf-tools", "status": "created|updated|unchanged", "dry_run": false,
   "source": "/ruta/origen", "bank_path": "/ruta/banco/skills/pdf-tools",
-  "hash": "sha256:…", "previous_hash": "sha256:…", "tags": ["pdf"],
+  "hash": "sha256:…", "previous_hash": "sha256:…",
   "warnings": [Diagnostic], "registered": true, "registry_warning": null }
 ```
 
@@ -95,14 +95,13 @@ En conflicto (exit 5) **no se escribe nada** y `data` es este mismo objeto.
 
 ### list / search / show / validate
 
-- `list`: lista de `{name, description, tags, created_at, updated_at, content_hash, valid, errors, warnings, claude_code_fields, path}`.
-- `search`: lista de `{name, description, tags, score, matched_in, snippet}`.
+- `list`: lista de `{name, description, created_at, updated_at, content_hash, valid, errors, warnings, claude_code_fields, path}`.
+- `search`: lista de `{name, description, score, matched_in, snippet}`.
 - `show`: resumen + `frontmatter`, `body` (con `--body`), `files`, `diagnostics`, `meta`, `installs[{path, scope, agents, status}]`.
 - `validate`: `{path, profile, valid, report: {name, description, frontmatter, body_lines, body_tokens_est, claude_code_fields, diagnostics}}`.
 
-### tag / rename / new
+### rename / new
 
-- `tag <n>`: `{name, tags, changed}`. Sin nombre: lista de `{tag, count}`.
 - `rename`: `{old, new, path, installs_with_old_name}`.
 - `new`: `{name, path, template, in_bank, files}`.
 

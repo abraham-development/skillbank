@@ -233,3 +233,6 @@ Si la ventana sale en blanco: `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
   - `skillbank connect` y el registro de actividad (`agents.json`) permiten a la app mostrar qué
     agentes están conectados.
   - La app tiene página Agentes y diálogo "Instalar…" (global o proyecto). La guía pasa a v3.
+- **Dic. 2026 — app minimalista.** Se eliminan las etiquetas por completo (app, CLI `tag`, `--tags`,
+  `--tag`, claves `tags` del JSON) y el filtro "Con avisos" de la app. Los avisos de validación
+  siguen en la pestaña Validación del detalle. La guía pasa a v4.

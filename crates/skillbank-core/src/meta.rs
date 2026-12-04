@@ -1,4 +1,4 @@
-//! Metadatos por skill en `bank/meta/<name>.json` (etiquetas, fechas, origen, hash).
+//! Metadatos por skill en `bank/meta/<name>.json` (fechas, origen, hash).
 //! Viven fuera de la carpeta de la skill para que esta sea idéntica a lo que se instala.
 
 use crate::error::{IoContext, Result};
@@ -22,8 +22,6 @@ pub struct Source {
 pub struct SkillMeta {
     pub schema: u32,
     pub name: String,
-    #[serde(default)]
-    pub tags: Vec<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     #[serde(default)]
@@ -43,7 +41,6 @@ impl SkillMeta {
         SkillMeta {
             schema: 1,
             name: name.to_string(),
-            tags: vec![],
             created_at: now,
             updated_at: now,
             content_hash: String::new(),
@@ -65,18 +62,6 @@ impl SkillMeta {
         let text = serde_json::to_string_pretty(self)?;
         crate::fsutil::write_atomic(path, format!("{text}\n").as_bytes())
     }
-}
-
-/// Normaliza etiquetas: minúsculas, sin espacios extremos, sin duplicados, ordenadas.
-pub fn normalize_tags<I: IntoIterator<Item = S>, S: AsRef<str>>(tags: I) -> Vec<String> {
-    let mut v: Vec<String> = tags
-        .into_iter()
-        .flat_map(|t| t.as_ref().split(',').map(|s| s.trim().to_lowercase()).collect::<Vec<_>>())
-        .filter(|t| !t.is_empty())
-        .collect();
-    v.sort();
-    v.dedup();
-    v
 }
 
 pub fn hostname() -> Option<String> {

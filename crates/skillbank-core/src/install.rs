@@ -8,7 +8,7 @@ use crate::diff::{TreeDiff, diff_trees};
 use crate::error::{CoreError, ErrorKind, Result};
 use crate::fsutil;
 use crate::hash::tree_hash;
-use crate::meta::{SkillMeta, Source, hostname, normalize_tags};
+use crate::meta::{SkillMeta, Source, hostname};
 use crate::paths::{absolute, project_root};
 use crate::registry::{InstallRecord, Registry};
 use crate::skill::resolve_skill_dir;
@@ -26,9 +26,6 @@ pub const CONFLICT_PATCH_LINES: usize = 40;
 #[derive(Debug, Clone, Default)]
 pub struct PushOptions {
     pub force: bool,
-    /// Etiquetas a asignar (reemplazan las existentes salvo `add_tags`).
-    pub tags: Option<Vec<String>>,
-    pub add_tags: bool,
     /// Permite subir una skill con errores de validación (salvo errores de `name`).
     pub allow_invalid: bool,
     pub dry_run: bool,
@@ -86,7 +83,6 @@ pub struct PushOutcome {
     pub hash: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub previous_hash: Option<String>,
-    pub tags: Vec<String>,
     pub warnings: Vec<Diagnostic>,
     pub registered: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -245,13 +241,6 @@ pub fn push(ctx: &Context, arg: &str, opts: &PushOptions) -> Result<PushOutcome>
     }
 
     let mut meta = if existed { bank.meta(&name) } else { SkillMeta::new(&name) };
-    if let Some(t) = &opts.tags {
-        meta.tags = if opts.add_tags {
-            normalize_tags(meta.tags.iter().cloned().chain(t.iter().cloned()))
-        } else {
-            normalize_tags(t)
-        };
-    }
 
     let mut outcome = PushOutcome {
         name: name.clone(),
@@ -261,7 +250,6 @@ pub fn push(ctx: &Context, arg: &str, opts: &PushOptions) -> Result<PushOutcome>
         bank_path: bank_dir.display().to_string(),
         hash: src_hash.clone(),
         previous_hash,
-        tags: meta.tags.clone(),
         warnings,
         registered: false,
         registry_warning: None,
@@ -285,7 +273,7 @@ pub fn push(ctx: &Context, arg: &str, opts: &PushOptions) -> Result<PushOutcome>
     } else if meta.content_hash.is_empty() {
         meta.content_hash = src_hash.clone();
     }
-    if status != PushStatus::Unchanged || opts.tags.is_some() || !ctx.bank.meta_path(&name).exists() {
+    if status != PushStatus::Unchanged || !ctx.bank.meta_path(&name).exists() {
         bank.save_meta(&meta)?;
     }
     bank.purge_trash();

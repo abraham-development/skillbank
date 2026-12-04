@@ -7,7 +7,7 @@ use serde::Serialize;
 use skillbank_core::bank::{SkillDetail, SkillSummary};
 use skillbank_core::search::SearchHit;
 use skillbank_core::status::InstallView;
-use skillbank_core::{Context, CoreError, ErrorKind, guide, manage, search, status};
+use skillbank_core::{Context, CoreError, ErrorKind, guide, search, status};
 use std::path::{Path, PathBuf};
 use tauri::State;
 
@@ -74,20 +74,9 @@ pub async fn bank_list(state: State<'_, AppState>) -> CmdResult<Vec<SkillSummary
     run(state, |ctx| ctx.bank.list()).await
 }
 
-#[derive(Serialize)]
-pub struct TagCount {
-    tag: String,
-    count: usize,
-}
-
 #[tauri::command]
-pub async fn bank_tags(state: State<'_, AppState>) -> CmdResult<Vec<TagCount>> {
-    run(state, |ctx| Ok(manage::all_tags(ctx)?.into_iter().map(|(tag, count)| TagCount { tag, count }).collect())).await
-}
-
-#[tauri::command]
-pub async fn bank_search(state: State<'_, AppState>, query: String, tag: Option<String>) -> CmdResult<Vec<SearchHit>> {
-    run(state, move |ctx| search::search(&ctx.bank, &query, tag.as_deref(), 500)).await
+pub async fn bank_search(state: State<'_, AppState>, query: String) -> CmdResult<Vec<SearchHit>> {
+    run(state, move |ctx| search::search(&ctx.bank, &query, 500)).await
 }
 
 #[derive(Serialize)]
