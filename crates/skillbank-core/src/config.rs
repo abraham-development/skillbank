@@ -27,7 +27,7 @@ pub struct Config {
     pub bank_path: Option<String>,
     /// Agentes usados cuando no se indica `--agent` y no se detecta ninguno.
     pub default_agents: Vec<AgentId>,
-    /// Rutas por agente (claves: claude, cursor, antigravity).
+    /// Rutas por agente (claves: claude, cursor, antigravity, grokbot).
     pub agents: BTreeMap<AgentId, AgentPaths>,
 }
 
@@ -72,7 +72,50 @@ pub fn default_agent_paths(id: AgentId) -> AgentPaths {
             also_reads_project: v(&[".agent/skills"]),
             also_reads_global: v(&["~/.gemini/antigravity/skills", "~/.gemini/skills"]),
         },
+        // Una sola carpeta: en la nube de Grok Bot es /home/box/agent-data/workflows
+        // (HOME=/home/box); en la laptop, la misma ruta relativa es la copia que sincroniza.
+        AgentId::GrokBot => AgentPaths {
+            project_dir: GROKBOT_DEFAULT_DIR.into(),
+            global_dir: GROKBOT_DEFAULT_DIR.into(),
+            also_reads_project: vec![],
+            also_reads_global: vec![],
+        },
     }
+}
+
+/// Carpeta de workflows de Grok Bot en su computadora de la nube.
+pub const GROKBOT_CLOUD_DIR: &str = "/home/box/agent-data/workflows";
+/// Carpeta por defecto (se expande con `~`). En la nube, con HOME=/home/box, coincide con
+/// [`GROKBOT_CLOUD_DIR`].
+pub const GROKBOT_DEFAULT_DIR: &str = "~/agent-data/workflows";
+/// Si está definida y no vacía, gana sobre config.toml y sobre la detección de la nube.
+pub const GROKBOT_SKILLS_ENV: &str = "SKILLBANK_GROKBOT_SKILLS";
+
+/// Elige la carpeta de workflows de Grok Bot.
+///
+/// Orden: variable `SKILLBANK_GROKBOT_SKILLS`, luego `global_dir` del config si no es el
+/// default, luego `/home/box/agent-data/workflows` si esa carpeta existe, y si no
+/// `~/agent-data/workflows`.
+pub fn resolve_grokbot_dir(configured_global: &str, env_value: Option<&str>, cloud_exists: bool) -> String {
+    if let Some(v) = env_value.map(str::trim).filter(|s| !s.is_empty()) {
+        return v.to_string();
+    }
+    let configured = configured_global.trim();
+    if !configured.is_empty() && configured != GROKBOT_DEFAULT_DIR {
+        return configured.to_string();
+    }
+    if cloud_exists {
+        return GROKBOT_CLOUD_DIR.to_string();
+    }
+    GROKBOT_DEFAULT_DIR.to_string()
+}
+
+fn apply_grokbot_dir(cfg: &mut Config) {
+    let entry = cfg.agents.entry(AgentId::GrokBot).or_insert_with(|| default_agent_paths(AgentId::GrokBot));
+    let env = std::env::var(GROKBOT_SKILLS_ENV).ok();
+    let resolved = resolve_grokbot_dir(&entry.global_dir, env.as_deref(), Path::new(GROKBOT_CLOUD_DIR).is_dir());
+    entry.project_dir.clone_from(&resolved);
+    entry.global_dir = resolved;
 }
 
 impl Config {
@@ -106,6 +149,7 @@ impl Config {
         if cfg.default_agents.is_empty() {
             cfg.default_agents = vec![AgentId::Claude];
         }
+        apply_grokbot_dir(&mut cfg);
         Ok(cfg)
     }
 
@@ -134,8 +178,22 @@ mod tests {
         .unwrap();
         let c = Config::load(&p).unwrap();
         assert_eq!(c.default_agents, vec![AgentId::Cursor]);
-        assert_eq!(c.agents.len(), 3);
+        assert_eq!(c.agents.len(), 4);
         assert_eq!(c.agent(AgentId::Claude).global_dir, "~/otra");
         assert_eq!(c.agent(AgentId::Claude).project_dir, ".claude/skills");
+        assert_eq!(c.agent(AgentId::GrokBot).global_dir, c.agent(AgentId::GrokBot).project_dir);
+    }
+
+    #[test]
+    fn grokbot_elige_carpeta() {
+        assert_eq!(resolve_grokbot_dir("", None, false), "~/agent-data/workflows");
+        assert_eq!(resolve_grokbot_dir("~/agent-data/workflows", None, false), "~/agent-data/workflows");
+        assert_eq!(resolve_grokbot_dir("~/agent-data/workflows", None, true), "/home/box/agent-data/workflows");
+        assert_eq!(resolve_grokbot_dir("~/mis-skills", None, true), "~/mis-skills");
+        assert_eq!(
+            resolve_grokbot_dir("~/mis-skills", Some("/home/box/agent-data/workflows"), true),
+            "/home/box/agent-data/workflows"
+        );
+        assert_eq!(resolve_grokbot_dir("~/mis-skills", Some("  "), false), "~/mis-skills");
     }
 }

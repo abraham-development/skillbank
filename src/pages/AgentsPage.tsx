@@ -1,10 +1,10 @@
-// Agentes: estado de conexión de Claude Code, Cursor y Antigravity con el banco, y su actividad.
+// Agentes: estado de conexión de Claude Code, Cursor, Antigravity y Grok Bot, y su actividad.
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { Check, Copy, Download, PlugZap, Unplug } from "lucide-react";
 import { api, errorMessage, prettyPath, type AgentStatus } from "../lib/api";
-import { AGENT_NAMES, COMMAND_VERBS, fullDate, relativeTime } from "../lib/format";
+import { AGENT_NAMES, COMMAND_VERBS, fullDate, plural, relativeTime } from "../lib/format";
 import { AgentAvatar, STATE_LABEL } from "../components/AgentAvatar";
 import { Badge, Button, ErrorBox, Spinner } from "../components/ui";
 
@@ -87,12 +87,18 @@ function AgentCard({ a, home }: { a: AgentStatus; home?: string }) {
           <dd>{GUIDE_LABEL[a.guide] ?? a.guide}</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="w-24 shrink-0 text-zinc-500">Global</dt>
+          <dt className="w-24 shrink-0 text-zinc-500">{a.agent === "grokbot" ? "Workflows" : "Global"}</dt>
           <dd className="selectable truncate font-mono text-xs leading-5">{prettyPath(a.global_dir, home)}</dd>
         </div>
+        {a.agent !== "grokbot" && (
+          <div className="flex gap-2">
+            <dt className="w-24 shrink-0 text-zinc-500">Proyecto</dt>
+            <dd className="selectable font-mono text-xs leading-5">{a.project_dir}</dd>
+          </div>
+        )}
         <div className="flex gap-2">
-          <dt className="w-24 shrink-0 text-zinc-500">Proyecto</dt>
-          <dd className="selectable font-mono text-xs leading-5">{a.project_dir}</dd>
+          <dt className="w-24 shrink-0 text-zinc-500">Skills</dt>
+          <dd>{plural(a.skill_count, "skill", "skills")}</dd>
         </div>
         {a.last_seen && (
           <div className="flex gap-2">
@@ -116,7 +122,16 @@ function AgentCard({ a, home }: { a: AgentStatus; home?: string }) {
         )}
       </dl>
 
-      {a.state === "not_installed" && (
+      {a.state === "not_installed" && a.agent === "grokbot" && (
+        <p className="mt-4 rounded-lg bg-zinc-50 p-3 text-xs text-zinc-500 dark:bg-zinc-950">
+          Grok Bot corre en su computadora de la nube. Sus skills están en{" "}
+          <span className="font-mono">/home/box/agent-data/workflows</span>. En esta laptop, crea{" "}
+          <span className="font-mono">~/agent-data/workflows</span> (ahí puede copiar archivos) o define{" "}
+          <span className="font-mono">SKILLBANK_GROKBOT_SKILLS</span>. Luego:{" "}
+          <span className="font-mono">skillbank connect --agent grokbot --json</span>.
+        </p>
+      )}
+      {a.state === "not_installed" && a.agent !== "grokbot" && (
         <p className="mt-4 rounded-lg bg-zinc-50 p-3 text-xs text-zinc-500 dark:bg-zinc-950">
           No se detectó {a.name} en esta computadora. Cuando lo instales, aparecerá aquí.
         </p>
@@ -178,7 +193,8 @@ export default function AgentsPage() {
       </div>
       <p className="mt-1 max-w-3xl text-sm text-zinc-500">
         Tus agentes se conectan con el banco a través del CLI <code>skillbank</code>. Un agente aparece
-        conectado cuando saluda (“{CONNECT_PHRASE}”) o cuando sube o trae una skill.
+        conectado cuando saluda (“{CONNECT_PHRASE}”) o cuando sube o trae una skill. Grok Bot usa la
+        misma vía, con <code>--agent grokbot</code> o <code>GROKBOT=1</code>.
       </p>
 
       <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4">

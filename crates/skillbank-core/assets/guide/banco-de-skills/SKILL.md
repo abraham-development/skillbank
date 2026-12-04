@@ -1,7 +1,7 @@
 ---
 name: banco-de-skills
 description: Gestiona el banco personal de skills del usuario con el CLI `skillbank` (Banco de Skills). Guarda (push) en el banco una skill de este proyecto o de la carpeta global, trae (pull) una skill del banco a este proyecto, y lista, busca, muestra y valida skills. Úsala cuando el usuario diga "conéctate con mi banco de skills", "sube/guarda/lleva esta skill a mi banco", "push this skill to my skill bank", "trae la skill X de mi banco", "bring skill X from my bank", "¿qué skills tengo en el banco?", "busca en mi banco una skill para…", o mencione skillbank o Banco de Skills.
-compatibility: Requiere el CLI `skillbank` en el PATH (Linux). Sirve para Claude Code, Cursor y Antigravity.
+compatibility: Requiere el CLI `skillbank` en el PATH (Linux). Sirve para Claude Code, Cursor, Antigravity y Grok Bot.
 metadata:
   skillbank-guide-version: "{{GUIDE_VERSION}}"
 ---
@@ -18,8 +18,9 @@ Si tampoco existen, dile al usuario que instale Banco de Skills y detente.
 ## Reglas de oro
 
 1. Usa **siempre** `--json` y lee `ok`, `code` y `exit_code` de la respuesta.
-2. Identifícate **siempre** con `--agent <tú>`: `claude`, `cursor` o `antigravity`. Así la app
-   del usuario sabe qué agente está conectado.
+2. Identifícate **siempre** con `--agent <tú>`: `claude`, `cursor`, `antigravity` o `grokbot`
+   (Grok Bot también puede exportar `GROKBOT=1`). Así la app sabe quién está conectado.
+   El CLI no hace preguntas: lo destructivo exige `--force` o `--yes`.
 3. **Nunca uses `--force` sin un "sí" explícito del usuario.** Antes, muéstrale el resumen de cambios.
 4. Nunca ejecutes `skillbank remove` si el usuario no lo pidió expresamente.
 5. No crees enlaces simbólicos, no escribas en `~/.claude/skills/synced/` y no modifiques esta skill.
@@ -39,12 +40,13 @@ mostrará tu ícono en verde. Si `data.guide` no es `current`, sugiérele
 | Claude Code | `.claude/skills/` | `~/.claude/skills/` |
 | Cursor | `.cursor/skills/` (también lee `.claude/skills/` y `.agents/skills/`) | `~/.cursor/skills/` (también lee `~/.claude/skills/`) |
 | Antigravity | `.agents/skills/` | `~/.gemini/config/skills/` |
+| Grok Bot | la misma carpeta de workflows (no hay copia por proyecto) | `~/agent-data/workflows/` (en su nube: `/home/box/agent-data/workflows`). Otra ruta: `SKILLBANK_GROKBOT_SKILLS` o `agents.grokbot` en config.toml |
 
 ## Subir una skill al banco (push)
 
 1. Ubica la carpeta de la skill (la que contiene `SKILL.md`). Suele estar en
-   `.claude/skills/<nombre>/`, `.cursor/skills/<nombre>/` o `.agents/skills/<nombre>/`,
-   o en las carpetas globales de la tabla. También puedes pasar solo el nombre.
+   `.claude/skills/<nombre>/`, `.cursor/skills/<nombre>/`, `.agents/skills/<nombre>/`
+   o `agent-data/workflows/<nombre>/` (Grok Bot). También puedes pasar solo el nombre.
 2. Valida: `skillbank validate <ruta> --json`. Si hay errores, propón la corrección,
    espera la aprobación del usuario, corrige y vuelve a validar.
 3. Sube: `skillbank push <ruta> --agent <tú> --json`.
@@ -68,6 +70,8 @@ mostrará tu ícono en verde. Si `data.guide` no es `current`, sugiérele
 3. Trae:
    - Solo este proyecto: `skillbank pull <nombre> --agent <tú> --json`
    - Global: `skillbank pull <nombre> --agent <tú> --global --json`
+   - Grok Bot (siempre su carpeta de workflows, con o sin `--global`):
+     `skillbank pull <nombre> --agent grokbot --json`
 4. Interpreta el resultado:
    - Cada elemento de `data.items` trae `path` y `action` (`installed`, `updated` o `unchanged`).
      Dile al usuario la ruta final. Claude Code la detecta sin reiniciar; en Antigravity

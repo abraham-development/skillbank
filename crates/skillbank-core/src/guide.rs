@@ -11,7 +11,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub const GUIDE_NAME: &str = "banco-de-skills";
-pub const GUIDE_VERSION: &str = "4";
+pub const GUIDE_VERSION: &str = "5";
 const VERSION_KEY: &str = "skillbank-guide-version";
 
 const SKILL_MD: &str = include_str!("../assets/guide/banco-de-skills/SKILL.md");
@@ -67,7 +67,10 @@ pub fn state_for_agent(ctx: &Context, agent: AgentId) -> String {
 
 /// Agentes instalados en esta máquina (por la carpeta en el HOME).
 pub fn present_agents(ctx: &Context) -> Vec<AgentId> {
-    AgentId::ALL.into_iter().filter(|a| a.is_present(&ctx.paths.home)).collect()
+    AgentId::ALL
+        .into_iter()
+        .filter(|a| crate::agents::is_installed(*a, &ctx.paths.home, &ctx.config, &ctx.paths))
+        .collect()
 }
 
 /// Destinos de la guía para los agentes dados (carpetas globales sin duplicados).

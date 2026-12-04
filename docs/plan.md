@@ -74,6 +74,7 @@ Banco de Skills/
 | Claude Code | `.claude/skills` | `~/.claude/skills` (nunca escribir en `synced/`) | — |
 | Cursor | `.cursor/skills` | `~/.cursor/skills` | `.agents`, `.claude`, `.codex` (proyecto y global) |
 | Antigravity | `.agents/skills` | `~/.gemini/config/skills` | `.agent/skills`, `~/.gemini/antigravity/skills`, `~/.gemini/skills` |
+| Grok Bot | `~/agent-data/workflows` (la misma) | `~/agent-data/workflows` o `/home/box/agent-data/workflows` | — |
 
 - Elección de agente: `--agent X` (repetible, `all`, `detected`) → variable de entorno (`CLAUDECODE=1`) → marcadores del proyecto → `default_agents`.
 - **Deduplicación**: no copiar a una carpeta si los agentes que la necesitan ya leen otra del plan (p. ej. {claude, cursor} → solo `.claude/skills`), para que Cursor no vea la skill dos veces. Raíz de proyecto = `.git` más cercano o cwd.
@@ -236,3 +237,6 @@ Si la ventana sale en blanco: `WEBKIT_DISABLE_DMABUF_RENDERER=1`.
 - **Dic. 2026 — app minimalista.** Se eliminan las etiquetas por completo (app, CLI `tag`, `--tags`,
   `--tag`, claves `tags` del JSON) y el filtro "Con avisos" de la app. Los avisos de validación
   siguen en la pestaña Validación del detalle. La guía pasa a v4.
+- **Dic. 2026 — Grok Bot.** Agente `grokbot`: una carpeta de workflows
+  (`~/agent-data/workflows`, en la nube `/home/box/agent-data/workflows`, o `SKILLBANK_GROKBOT_SKILLS`).
+  Push/pull con `--json`, detección en la app (ruta y `skill_count`). La guía pasa a v5.

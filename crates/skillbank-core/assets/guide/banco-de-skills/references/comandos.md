@@ -29,7 +29,8 @@
 
 `skillbank connect [--agent X] [--json]` — saluda al banco: la app de escritorio marca al agente
 como conectado. `data`: `{agent, connected_at, guide, first_time}`. Sin `--agent` se detecta por
-el entorno (`CLAUDECODE=1` → claude, `CURSOR_AGENT` → cursor); Antigravity debe pasar `--agent`.
+el entorno (`CLAUDECODE=1` → claude, `CURSOR_AGENT` → cursor, `GROKBOT=1` o `GROK_BOT=1` → grokbot);
+Antigravity debe pasar `--agent`.
 
 ## push
 
@@ -53,6 +54,9 @@ el entorno (`CLAUDECODE=1` → claude, `CURSOR_AGENT` → cursor); Antigravity d
   - Claude Code: `.claude/skills` / `~/.claude/skills`
   - Cursor: `.cursor/skills` / `~/.cursor/skills` (también lee `.agents`, `.claude` y `~/.claude`)
   - Antigravity: `.agents/skills` / `~/.gemini/config/skills`
+  - Grok Bot: una sola carpeta, `~/agent-data/workflows` (en su nube, `/home/box/agent-data/workflows`).
+    `SKILLBANK_GROKBOT_SKILLS` o `agents.grokbot.global_dir` en config.toml la cambian.
+    `--global` y el ámbito de proyecto escriben en esa misma carpeta.
 - Sin `--no-dedupe`, no se copia dos veces si un agente ya lee otra carpeta del plan.
 - Si la copia local no se tocó desde que se instaló, se actualiza sola (sin `--force`).
 

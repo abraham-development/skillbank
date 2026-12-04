@@ -188,6 +188,12 @@ export default function InstallDialog({ name, home, onClose }: { name: string; h
                   </label>
                 ))}
               </div>
+              {agents.includes("grokbot") && (
+                <p className="mt-2 text-xs text-zinc-500">
+                  Grok Bot no usa una carpeta por proyecto: la skill se copia en su carpeta de workflows
+                  (en la nube, <span className="font-mono">/home/box/agent-data/workflows</span>).
+                </p>
+              )}
             </section>
 
             <section>

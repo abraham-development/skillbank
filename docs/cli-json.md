@@ -36,11 +36,17 @@ En error, `ok` es `false` y se añade `hint` (qué hacer). `data` trae el detall
 
 ### Opción global `--agent`
 
-`--agent claude|cursor|antigravity` vale en cualquier comando. Identifica al agente que usa el CLI
-(la app lo muestra como conectado y registra su actividad en `~/.local/state/skillbank/agents.json`)
-y en `pull`, `validate` y `agents install-guide` también indica el destino (repetible). Sin
-`--agent`, se reconoce Claude Code por `CLAUDECODE=1` y Cursor por `CURSOR_AGENT`.
-`--agent codex` da `USAGE`: Codex ya no está soportado.
+`--agent claude|cursor|antigravity|grokbot` vale en cualquier comando (también `grok-bot` y `grok`).
+Identifica al agente que usa el CLI (la app lo muestra como conectado y registra su actividad en
+`~/.local/state/skillbank/agents.json`) y en `pull`, `validate` y `agents install-guide` también
+indica el destino (repetible). Sin `--agent`, se reconoce Claude Code por `CLAUDECODE=1`, Cursor
+por `CURSOR_AGENT` y Grok Bot por `GROKBOT=1` o `GROK_BOT=1`. `--agent codex` da `USAGE`: Codex
+ya no está soportado.
+
+Grok Bot tiene una sola carpeta de workflows (proyecto y global son la misma). Default
+`~/agent-data/workflows`, que en su nube (`HOME=/home/box`) es `/home/box/agent-data/workflows`.
+`SKILLBANK_GROKBOT_SKILLS` la sustituye. `agents list` incluye `skill_count` (carpetas con
+`SKILL.md`, sin la guía) y `present`.
 
 ### connect
 

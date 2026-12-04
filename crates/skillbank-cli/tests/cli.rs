@@ -47,9 +47,12 @@ impl Env {
             "XDG_STATE_HOME",
             "CLAUDECODE",
             "CURSOR_AGENT",
+            "GROKBOT",
+            "GROK_BOT",
             "SKILLBANK_BANK",
             "SKILLBANK_CONFIG",
             "SKILLBANK_STATE_DIR",
+            "SKILLBANK_GROKBOT_SKILLS",
         ] {
             c.env_remove(v);
         }
@@ -707,4 +710,82 @@ fn connect_y_actividad() {
     assert!(log["agents"]["cursor"]["connected_at"].is_null());
     assert_eq!(log["agents"]["antigravity"]["last_command"], "search");
     assert_eq!(log["recent"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn grokbot_push_pull_json_y_workflows() {
+    let e = Env::new();
+    let a = e.project("a");
+    let workflows = e.home().join("agent-data/workflows");
+    let skill = workflows.join("informe-nube");
+    fs::create_dir_all(&skill).unwrap();
+    fs::write(
+        skill.join("SKILL.md"),
+        "---\nname: informe-nube\ndescription: >-\n  Resume el estado del banco.\n  Úsala cuando pidan un informe.\n---\n\n# Informe\n\nPasos.\n",
+    )
+    .unwrap();
+    fs::write(skill.join("notas.md"), "detalle\n").unwrap();
+
+    let o = e.json(&a, &["push", "informe-nube", "--agent", "grokbot"]);
+    assert_eq!(o.code, 0, "{} {}", o.stdout, o.stderr);
+    assert_eq!(o.json["data"]["status"], "created");
+    assert_eq!(o.json["data"]["registered"], true);
+    assert!(e.bank().join("skills/informe-nube/notas.md").is_file());
+
+    let show = e.json(&a, &["show", "informe-nube"]);
+    let desc = show.json["data"]["description"].as_str().unwrap();
+    assert!(desc.contains("Resume el estado del banco."), "{desc}");
+    assert!(desc.contains("Úsala cuando pidan un informe."), "{desc}");
+
+    // Sin --global también escribe en la carpeta de workflows, no dentro del proyecto.
+    let b = e.project("b");
+    let o = e.json(&b, &["pull", "informe-nube", "--agent", "grok-bot"]);
+    assert_eq!(o.code, 0, "{}", o.stdout);
+    assert_eq!(o.json["data"]["items"][0]["action"], "unchanged");
+    assert!(o.json["data"]["destinations"][0]["dir"].as_str().unwrap().ends_with("agent-data/workflows"));
+    assert!(!b.join("informe-nube/SKILL.md").exists());
+    assert!(!b.join(".grok/workflows/informe-nube/SKILL.md").exists());
+
+    // Ruta explícita (la de la nube, o la que sincroniza Grok Bot en la laptop).
+    let custom = e.t.path().join("custom-workflows");
+    let mut c = e.cmd(&a);
+    c.env("SKILLBANK_GROKBOT_SKILLS", &custom);
+    let o = e.run_with(c, &["pull", "informe-nube", "--agent", "grokbot", "--global", "--json"]);
+    assert_eq!(o.code, 0, "{}", o.stdout);
+    assert!(custom.join("informe-nube/SKILL.md").is_file());
+    assert!(custom.join("informe-nube/notas.md").is_file());
+    assert_eq!(o.json["data"]["items"][0]["action"], "installed");
+
+    // Conflicto sigue siendo exit 5, sin --force no se pisa el banco.
+    fs::write(
+        custom.join("informe-nube/SKILL.md"),
+        "---\nname: informe-nube\ndescription: Otra versión. Úsala cuando cambie.\n---\n\n# Informe\n\nCambié.\n",
+    )
+    .unwrap();
+    let src = custom.join("informe-nube").display().to_string();
+    let mut c = e.cmd(&a);
+    c.env("SKILLBANK_GROKBOT_SKILLS", &custom);
+    let o = e.run_with(c, &["push", &src, "--agent", "grokbot", "--json"]);
+    assert_eq!(o.code, 5, "{}", o.stdout);
+    assert_eq!(o.json["code"], "CONFLICT");
+    assert_eq!(o.json["exit_code"], 5);
+
+    let o = e.json(&a, &["agents", "list"]);
+    assert_eq!(o.code, 0, "{}", o.stdout);
+    let g = o.json["data"].as_array().unwrap().iter().find(|r| r["agent"] == "grokbot").unwrap();
+    assert_eq!(g["present"], true);
+    assert_eq!(g["name"], "Grok Bot");
+    assert_eq!(g["skill_count"], 1);
+    let global = g["global_dir"].as_str().unwrap();
+    assert!(global.ends_with("agent-data/workflows"), "{global}");
+    assert_eq!(g["project_dir"], "~/agent-data/workflows");
+
+    let mut c = e.cmd(&a);
+    c.env("GROKBOT", "1");
+    let o = e.run_with(c, &["connect", "--json"]);
+    assert_eq!(o.code, 0, "{}", o.stdout);
+    assert_eq!(o.json["data"]["agent"], "grokbot");
+
+    let o = e.json(&a, &["pull", "informe-nube", "--agent", "no-existe"]);
+    assert_eq!(o.code, 2);
 }

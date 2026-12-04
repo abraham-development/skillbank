@@ -1,4 +1,4 @@
-//! Agentes destino (Claude Code, Cursor, Antigravity): detección y plan de
+//! Agentes destino (Claude Code, Cursor, Antigravity y Grok Bot): detección y plan de
 //! carpetas de instalación sin duplicados.
 
 use crate::config::{AgentPaths, Config};
@@ -12,16 +12,20 @@ pub enum AgentId {
     Claude,
     Cursor,
     Antigravity,
+    /// Asistente en la nube. Sus skills viven en una sola carpeta de workflows
+    /// (`/home/box/agent-data/workflows` en su computadora, o una copia sincronizada).
+    GrokBot,
 }
 
 impl AgentId {
-    pub const ALL: [AgentId; 3] = [AgentId::Claude, AgentId::Cursor, AgentId::Antigravity];
+    pub const ALL: [AgentId; 4] = [AgentId::Claude, AgentId::Cursor, AgentId::Antigravity, AgentId::GrokBot];
 
     pub fn key(self) -> &'static str {
         match self {
             AgentId::Claude => "claude",
             AgentId::Cursor => "cursor",
             AgentId::Antigravity => "antigravity",
+            AgentId::GrokBot => "grokbot",
         }
     }
 
@@ -30,6 +34,7 @@ impl AgentId {
             AgentId::Claude => "Claude Code",
             AgentId::Cursor => "Cursor",
             AgentId::Antigravity => "Antigravity",
+            AgentId::GrokBot => "Grok Bot",
         }
     }
 
@@ -38,16 +43,18 @@ impl AgentId {
         match self {
             AgentId::Claude => true,
             AgentId::Cursor => matches!(key, "paths" | "disable-model-invocation" | "icon" | "color"),
-            AgentId::Antigravity => false,
+            AgentId::Antigravity | AgentId::GrokBot => false,
         }
     }
 
     /// Marcadores en la raíz de un proyecto que indican que se usa este agente.
+    /// Grok Bot no vive dentro del proyecto: no tiene marcadores.
     fn project_markers(self) -> &'static [&'static str] {
         match self {
             AgentId::Claude => &[".claude", "CLAUDE.md"],
             AgentId::Cursor => &[".cursor", ".cursorrules"],
             AgentId::Antigravity => &[".agents", ".agent", "GEMINI.md"],
+            AgentId::GrokBot => &[],
         }
     }
 
@@ -57,6 +64,8 @@ impl AgentId {
             AgentId::Claude => &[".claude"],
             AgentId::Cursor => &[".cursor"],
             AgentId::Antigravity => &[".gemini"],
+            // Grok Bot se detecta por su carpeta de workflows (`is_installed`), no por un dotdir.
+            AgentId::GrokBot => &[],
         }
     }
 
@@ -76,10 +85,13 @@ impl std::str::FromStr for AgentId {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.trim().to_lowercase().as_str() {
             "claude" | "claude-code" | "claudecode" => Ok(AgentId::Claude),
-            "codex" | "openai-codex" => Err("Codex ya no está soportado; usa claude, cursor o antigravity".to_string()),
+            "codex" | "openai-codex" => {
+                Err("Codex ya no está soportado; usa claude, cursor, antigravity o grokbot".to_string())
+            }
             "cursor" => Ok(AgentId::Cursor),
             "antigravity" | "gemini" | "google-antigravity" => Ok(AgentId::Antigravity),
-            other => Err(format!("agente desconocido '{other}' (usa claude, cursor o antigravity)")),
+            "grokbot" | "grok-bot" | "grok" => Ok(AgentId::GrokBot),
+            other => Err(format!("agente desconocido '{other}' (usa claude, cursor, antigravity o grokbot)")),
         }
     }
 }
@@ -134,17 +146,44 @@ pub fn detect_project_agents(project_root: &Path) -> Vec<AgentId> {
     AgentId::ALL.into_iter().filter(|a| a.project_markers().iter().any(|m| project_root.join(m).exists())).collect()
 }
 
+fn env_is_one(name: &str) -> bool {
+    std::env::var_os(name).is_some_and(|v| v == "1")
+}
+
 /// Agente que está ejecutando el CLI, si se reconoce por variables de entorno.
 pub fn agent_from_env() -> Option<AgentId> {
     // CLAUDECODE=1 lo pone Claude Code en sus comandos; CURSOR_AGENT lo documenta Cursor.
-    // Antigravity no tiene una variable documentada: depende de `--agent`.
-    if std::env::var_os("CLAUDECODE").is_some_and(|v| v == "1") {
+    // Grok Bot exporta GROKBOT=1 (o GROK_BOT=1) cuando corre el CLI. Antigravity no tiene
+    // variable documentada: depende de `--agent`.
+    if env_is_one("CLAUDECODE") {
         return Some(AgentId::Claude);
     }
     if std::env::var_os("CURSOR_AGENT").is_some_and(|v| !v.is_empty()) {
         return Some(AgentId::Cursor);
     }
+    if env_is_one("GROKBOT") || env_is_one("GROK_BOT") {
+        return Some(AgentId::GrokBot);
+    }
     None
+}
+
+/// ¿Está este agente disponible aquí? Claude, Cursor y Antigravity miran su carpeta en el HOME.
+/// Grok Bot está presente cuando existe su carpeta de workflows (config, `SKILLBANK_GROKBOT_SKILLS`
+/// o el default), porque no se instala como una app de escritorio.
+pub fn is_installed(agent: AgentId, home: &Path, cfg: &Config, paths: &Paths) -> bool {
+    if agent == AgentId::GrokBot {
+        primary_dir(&cfg.agent(agent), Scope::Global, home, paths).is_dir()
+    } else {
+        agent.is_present(home)
+    }
+}
+
+/// Cuenta carpetas de skill (tienen `SKILL.md`) dentro de `dir`. No cuenta la guía del banco.
+pub fn count_skill_folders(dir: &Path) -> usize {
+    let Ok(rd) = std::fs::read_dir(dir) else { return 0 };
+    rd.flatten()
+        .filter(|e| e.file_name().to_str() != Some(crate::guide::GUIDE_NAME) && e.path().join("SKILL.md").is_file())
+        .count()
 }
 
 /// Resuelve la lista final de agentes.
@@ -327,23 +366,44 @@ mod tests {
     }
 
     #[test]
-    fn proyecto_los_tres_dos_carpetas() {
+    fn proyecto_todos_incluye_workflows_de_grokbot() {
         let cfg = Config::default();
         let p = paths("/h");
         let plan = plan_destinations(&AgentId::ALL, Scope::Project, Path::new("/p"), &cfg, &p, true);
-        assert_eq!(dirs(&plan), vec!["/p/.claude/skills", "/p/.agents/skills"]);
-        // Cursor lee las dos: se avisará del duplicado.
-        assert!(plan.iter().all(|d| d.agents.contains(&AgentId::Cursor)));
+        // Grok Bot no lee las carpetas de los demás: su workflows es un destino aparte.
+        // Cursor lee las dos de proyecto: se avisará del duplicado.
+        assert_eq!(dirs(&plan), vec!["/p/.claude/skills", "/p/.agents/skills", "/h/agent-data/workflows"]);
+        assert!(plan[..2].iter().all(|d| d.agents.contains(&AgentId::Cursor)));
+        assert_eq!(plan[2].agents, vec![AgentId::GrokBot]);
     }
 
     #[test]
-    fn global_los_tres_dos_carpetas() {
+    fn global_todos_tres_carpetas_mas_workflows() {
         let cfg = Config::default();
         let p = paths("/h");
         let plan = plan_destinations(&AgentId::ALL, Scope::Global, Path::new("/p"), &cfg, &p, true);
-        assert_eq!(dirs(&plan), vec!["/h/.claude/skills", "/h/.gemini/config/skills"]);
+        assert_eq!(dirs(&plan), vec!["/h/.claude/skills", "/h/.gemini/config/skills", "/h/agent-data/workflows"]);
         assert_eq!(plan[0].agents, vec![AgentId::Claude, AgentId::Cursor]);
         assert_eq!(plan[1].agents, vec![AgentId::Antigravity]);
+        assert_eq!(plan[2].agents, vec![AgentId::GrokBot]);
+    }
+
+    #[test]
+    fn grokbot_no_se_fusiona_con_claude() {
+        let cfg = Config::default();
+        let p = paths("/h");
+        let plan =
+            plan_destinations(&[AgentId::Claude, AgentId::GrokBot], Scope::Global, Path::new("/p"), &cfg, &p, true);
+        assert_eq!(dirs(&plan), vec!["/h/.claude/skills", "/h/agent-data/workflows"]);
+        assert_eq!(plan[1].agents, vec![AgentId::GrokBot]);
+    }
+
+    #[test]
+    fn alias_de_grokbot() {
+        assert_eq!("grokbot".parse::<AgentId>().unwrap(), AgentId::GrokBot);
+        assert_eq!("grok-bot".parse::<AgentId>().unwrap(), AgentId::GrokBot);
+        assert_eq!("Grok".parse::<AgentId>().unwrap(), AgentId::GrokBot);
+        assert_eq!(AgentRequest::parse(&["grok-bot".into()]).unwrap(), AgentRequest::List(vec![AgentId::GrokBot]));
     }
 
     #[test]

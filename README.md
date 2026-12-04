@@ -36,6 +36,7 @@ Cursor) y en `~/.gemini/config/skills/` si usas Antigravity. Es lo que hace que 
 skillbank push .claude/skills/mi-skill                # subir (o por nombre: skillbank push mi-skill)
 skillbank pull mi-skill                               # traer al proyecto actual
 skillbank pull mi-skill --agent antigravity --global  # traer a la carpeta global de Antigravity
+skillbank pull mi-skill --agent grokbot --json         # traer a la carpeta de workflows de Grok Bot
 skillbank connect --agent claude                      # conectar un agente (la app lo muestra en verde)
 skillbank list                                        # ver el banco
 skillbank search "facturas pdf"                       # buscar
@@ -96,6 +97,33 @@ están conectados (página **Agentes** e íconos en la barra lateral):
 | Claude Code | `.claude/skills` | `~/.claude/skills` |
 | Cursor | `.cursor/skills` (también lee `.claude/skills` y `.agents/skills`) | `~/.cursor/skills` (también lee `~/.claude/skills`) |
 | Antigravity | `.agents/skills` | `~/.gemini/config/skills` |
+| Grok Bot | `~/agent-data/workflows` (la misma carpeta; no hay copia por proyecto) | `~/agent-data/workflows` (en su nube: `/home/box/agent-data/workflows`) |
+
+Grok Bot es un asistente en la nube. Sus skills son carpetas `workflows/<id>/SKILL.md`
+(el `description` puede ser un bloque YAML `>-`). El CLI no le pregunta nada: usa `--json`
+y, si hay que sobrescribir, `--force` solo después de un sí de la persona.
+
+Desde la computadora de Grok Bot (donde `HOME` es `/home/box`, así que el default ya es
+`/home/box/agent-data/workflows`):
+
+```bash
+export GROKBOT=1
+skillbank push /home/box/agent-data/workflows/mi-skill --json
+skillbank pull mi-skill --agent grokbot --json
+skillbank connect --json
+```
+
+Desde la laptop, si Grok Bot copia archivos a una carpeta local:
+
+```bash
+export SKILLBANK_GROKBOT_SKILLS="$HOME/agent-data/workflows"
+skillbank pull mi-skill --agent grokbot --json
+```
+
+La misma ruta se puede fijar en `~/.config/skillbank/config.toml` con
+`agents.grokbot.global_dir`. Orden: la variable de entorno, luego ese valor si no es el
+default, luego `/home/box/agent-data/workflows` si existe, y si no `~/agent-data/workflows`.
+La app muestra a Grok Bot junto a los otros agentes (detectado o no, ruta y cuántas skills hay).
 
 ## Desarrollo
 

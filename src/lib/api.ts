@@ -102,7 +102,7 @@ export function errorMessage(e: unknown): string {
   return String(e);
 }
 
-export type AgentKey = "claude" | "cursor" | "antigravity";
+export type AgentKey = "claude" | "cursor" | "antigravity" | "grokbot";
 export type ConnState = "not_installed" | "needs_guide" | "ready" | "connected";
 
 export interface AgentStatus {
@@ -119,6 +119,8 @@ export interface AgentStatus {
   count: number;
   project_dir: string;
   global_dir: string;
+  /** Carpetas con SKILL.md en la carpeta global, sin contar la guía del banco. */
+  skill_count: number;
 }
 
 export interface ActivityEvent {
