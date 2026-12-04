@@ -182,6 +182,18 @@ mod tests {
     }
 
     #[test]
+    fn descripcion_folded_de_grok_bot() {
+        let yaml =
+            "name: informe-nube\ndescription: >-\n  Resume el estado del banco.\n  Úsala cuando pidan un informe.\n";
+        let v = parse_yaml(yaml, 2).unwrap();
+        let json = to_json(&v);
+        let desc = json.get("description").and_then(|d| d.as_str()).unwrap();
+        assert!(desc.contains("Resume el estado del banco."), "{desc}");
+        assert!(desc.contains("Úsala cuando pidan un informe."), "{desc}");
+        assert!(!desc.contains('\n'), "{desc}");
+    }
+
+    #[test]
     fn cambia_el_nombre() {
         let t = "---\ndescription: d\nname: viejo\n---\nname: cuerpo\n";
         assert_eq!(set_name(t, "nuevo").unwrap(), "---\ndescription: d\nname: nuevo\n---\nname: cuerpo\n");

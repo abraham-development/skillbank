@@ -34,6 +34,7 @@ export const AGENT_NAMES: Record<string, string> = {
   claude: "Claude Code",
   cursor: "Cursor",
   antigravity: "Antigravity",
+  grokbot: "Grok Bot",
 };
 
 /** Verbo en pasado para el historial ("Claude Code subió pdf-tools"). */

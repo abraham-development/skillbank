@@ -17,16 +17,20 @@ const agentState: Record<string, Record<string, unknown>> = {
   claude: {
     agent: "claude", name: "Claude Code", present: true, guide: "current", state: "connected",
     connected_at: minutesAgo(60 * 26), last_seen: minutesAgo(3), last_command: "push", last_skill: "revisar-prs",
-    last_project: "/home/usuario/Proyectos/web-app", count: 14,
+    last_project: "/home/usuario/Proyectos/web-app", count: 14, skill_count: 6,
     project_dir: ".claude/skills", global_dir: "/home/usuario/.claude/skills",
   },
   cursor: {
-    agent: "cursor", name: "Cursor", present: true, guide: "current", state: "ready", count: 0,
+    agent: "cursor", name: "Cursor", present: true, guide: "current", state: "ready", count: 0, skill_count: 2,
     project_dir: ".cursor/skills", global_dir: "/home/usuario/.cursor/skills",
   },
   antigravity: {
-    agent: "antigravity", name: "Antigravity", present: false, guide: "missing", state: "not_installed", count: 0,
+    agent: "antigravity", name: "Antigravity", present: false, guide: "missing", state: "not_installed", count: 0, skill_count: 0,
     project_dir: ".agents/skills", global_dir: "/home/usuario/.gemini/config/skills",
+  },
+  grokbot: {
+    agent: "grokbot", name: "Grok Bot", present: true, guide: "missing", state: "needs_guide", count: 0, skill_count: 3,
+    project_dir: "~/agent-data/workflows", global_dir: "/home/usuario/agent-data/workflows",
   },
 };
 const activity = [
@@ -43,10 +47,19 @@ const PRIMARY: Record<string, { project: string; global: string; readsProject: s
     readsProject: [".agents/skills", ".claude/skills"], readsGlobal: ["~/.claude/skills"],
   },
   antigravity: { project: ".agents/skills", global: "~/.gemini/config/skills", readsProject: [], readsGlobal: [] },
+  grokbot: {
+    project: "~/agent-data/workflows", global: "~/agent-data/workflows", readsProject: [], readsGlobal: [],
+  },
 };
 
+function expandDir(d: string, scope: string, project: string | null): string {
+  if (d.startsWith("~/")) return `/home/usuario/${d.slice(2)}`;
+  if (d.startsWith("/")) return d;
+  const base = scope === "global" ? "/home/usuario" : (project ?? "");
+  return `${base}/${d}`;
+}
+
 function simulatePreview(name: string, scope: string, project: string | null, agents: string[]) {
-  const base = scope === "global" ? "/home/usuario" : project ?? "";
   const reads = (a: string) =>
     scope === "global" ? [PRIMARY[a].global, ...PRIMARY[a].readsGlobal] : [PRIMARY[a].project, ...PRIMARY[a].readsProject];
   const candidates = [...new Set(agents.map((a) => (scope === "global" ? PRIMARY[a].global : PRIMARY[a].project)))];
@@ -63,7 +76,7 @@ function simulatePreview(name: string, scope: string, project: string | null, ag
     }
   }
   const destinations = dirs.map((d) => ({
-    dir: `${base}/${d.replace(/^~\//, "")}`,
+    dir: expandDir(d, scope, project),
     agents: agents.filter((a) => reads(a).includes(d)),
   }));
   const existing = fx.installs.filter((i) => i.skill === name).map((i) => i.path);

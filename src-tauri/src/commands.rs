@@ -52,7 +52,7 @@ pub async fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
             .map(|a| GuideState {
                 agent: a.key().into(),
                 name: a.display().into(),
-                present: a.is_present(&ctx.paths.home),
+                present: skillbank_core::agents::is_installed(a, &ctx.paths.home, &ctx.config, &ctx.paths),
                 state: guide::state_for_agent(ctx, a),
             })
             .collect();

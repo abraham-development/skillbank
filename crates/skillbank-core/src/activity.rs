@@ -5,7 +5,7 @@
 //! (`--agent` o variables de entorno), y la app de escritorio lo muestra con un ícono por agente.
 
 use crate::Context;
-use crate::agents::{AgentId, Scope, primary_dir};
+use crate::agents::{AgentId, Scope, count_skill_folders, is_installed, primary_dir};
 use crate::error::{IoContext, Result};
 use crate::paths::Paths;
 use chrono::{DateTime, Utc};
@@ -172,6 +172,8 @@ pub struct AgentStatus {
     pub activity: AgentActivity,
     pub project_dir: String,
     pub global_dir: String,
+    /// Carpetas con `SKILL.md` en la carpeta global (sin contar la guía `banco-de-skills`).
+    pub skill_count: usize,
 }
 
 pub fn status(ctx: &Context, agent: AgentId) -> AgentStatus {
@@ -180,7 +182,9 @@ pub fn status(ctx: &Context, agent: AgentId) -> AgentStatus {
 }
 
 fn status_with(ctx: &Context, agent: AgentId, log: &ActivityLog) -> AgentStatus {
-    let present = agent.is_present(&ctx.paths.home);
+    let ap = ctx.config.agent(agent);
+    let global = primary_dir(&ap, Scope::Global, &ctx.paths.home, &ctx.paths);
+    let present = is_installed(agent, &ctx.paths.home, &ctx.config, &ctx.paths);
     let guide = crate::guide::state_for_agent(ctx, agent);
     let activity = log.get(agent).cloned().unwrap_or_default();
     let used = activity.connected_at.is_some() || activity.last_seen.is_some();
@@ -193,7 +197,6 @@ fn status_with(ctx: &Context, agent: AgentId, log: &ActivityLog) -> AgentStatus 
     } else {
         ConnState::Ready
     };
-    let ap = ctx.config.agent(agent);
     AgentStatus {
         agent,
         name: agent.display(),
@@ -202,7 +205,8 @@ fn status_with(ctx: &Context, agent: AgentId, log: &ActivityLog) -> AgentStatus 
         state,
         activity,
         project_dir: ap.project_dir.clone(),
-        global_dir: primary_dir(&ap, Scope::Global, &ctx.paths.home, &ctx.paths).display().to_string(),
+        global_dir: global.display().to_string(),
+        skill_count: count_skill_folders(&global),
     }
 }
 

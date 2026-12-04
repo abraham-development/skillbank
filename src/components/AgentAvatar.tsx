@@ -5,6 +5,7 @@ const STYLE: Record<AgentKey, { initials: string; bg: string }> = {
   claude: { initials: "CC", bg: "bg-[#d97757]" },
   cursor: { initials: "Cu", bg: "bg-zinc-800 dark:bg-zinc-600" },
   antigravity: { initials: "AG", bg: "bg-[#4285f4]" },
+  grokbot: { initials: "Gb", bg: "bg-violet-700" },
 };
 
 export const STATE_LABEL: Record<ConnState, string> = {

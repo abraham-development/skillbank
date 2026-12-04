@@ -308,19 +308,21 @@ pub fn agents(ctx: &Context, cmd: &AgentsCmd, agent_args: &[String]) -> Result<R
             let root = project_root(&cwd());
             for a in AgentId::ALL {
                 let ap = ctx.config.agent(a);
-                let present = a.is_present(&ctx.paths.home);
+                let present = skillbank_core::agents::is_installed(a, &ctx.paths.home, &ctx.config, &ctx.paths);
                 let g = primary_dir(&ap, Scope::Global, &root, &ctx.paths);
+                let skills = skillbank_core::agents::count_skill_folders(&g);
                 let guide_state = guide::state_for_agent(ctx, a);
                 human.push_str(&format!(
-                    "  {:<12} {}  proyecto: {:<16} global: {}  guía: {}\n",
+                    "  {:<12} {}  skills: {:<3} proyecto: {:<22} global: {}  guía: {}\n",
                     a.display(),
                     if present { "✓ instalado   " } else { "· no detectado" },
+                    skills,
                     ap.project_dir,
                     p(ctx, &g),
                     guide_state
                 ));
                 rows.push(json!({
-                    "agent": a, "name": a.display(), "present": present,
+                    "agent": a, "name": a.display(), "present": present, "skill_count": skills,
                     "project_dir": ap.project_dir, "global_dir": g,
                     "also_reads_project": ap.also_reads_project, "also_reads_global": ap.also_reads_global,
                     "guide": guide_state,
@@ -681,7 +683,9 @@ pub fn identity(agents: &[String]) -> Result<Option<AgentId>> {
 
 pub fn connect(ctx: &Context, agents: &[String]) -> Result<Reply> {
     let Some(agent) = identity(agents)? else {
-        return Err(CoreError::usage("No sé qué agente eres. Repite con --agent claude, cursor o antigravity."));
+        return Err(CoreError::usage(
+            "No sé qué agente eres. Repite con --agent claude, cursor, antigravity o grokbot.",
+        ));
     };
     let cwd = cwd();
     let first_time = skillbank_core::activity::record(

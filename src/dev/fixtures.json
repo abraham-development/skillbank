@@ -24,6 +24,12 @@
         "name": "Antigravity",
         "present": false,
         "state": "missing"
+      },
+      {
+        "agent": "grokbot",
+        "name": "Grok Bot",
+        "present": true,
+        "state": "missing"
       }
     ]
   },

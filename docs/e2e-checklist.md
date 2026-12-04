@@ -13,6 +13,7 @@ Marca cada punto al probarlo con agentes reales.
 - [ ] Editar X en B y pedir "tráela otra vez" → conflicto `modified`; Claude ofrece subir primero los cambios.
 - [ ] **Cursor:** "trae la skill X" → aparece una sola vez en el selector de skills.
 - [ ] **Antigravity** (cuando esté instalado): `skillbank agents install-guide --agent antigravity` y repetir.
+- [ ] **Grok Bot:** `skillbank push … --agent grokbot --json` desde `agent-data/workflows/<id>` y `skillbank pull <id> --agent grokbot --json` deja la skill en esa carpeta (en la nube, `/home/box/agent-data/workflows`). La app muestra detectado o no, la ruta y el número de skills.
 
 ## Fase 1b
 

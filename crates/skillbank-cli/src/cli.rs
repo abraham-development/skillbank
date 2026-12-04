@@ -41,8 +41,8 @@ pub struct Cli {
     /// Segundos de espera si el banco está ocupado.
     #[arg(long, global = true, default_value_t = 30, value_name = "SEG")]
     pub lock_timeout: u64,
-    /// Agente: claude, cursor o antigravity. Identifica quién usa el CLI (la app lo muestra
-    /// como conectado) y, en pull/validate/install-guide, es el destino (repetible).
+    /// Agente: claude, cursor, antigravity o grokbot. Identifica quién usa el CLI (la app lo
+    /// muestra como conectado) y, en pull/validate/install-guide, es el destino (repetible).
     #[arg(long, global = true, value_name = "AGENTE")]
     pub agent: Vec<String>,
     #[command(subcommand)]
